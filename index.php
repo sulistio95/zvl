@@ -108,13 +108,13 @@ foreach ($categories as $category) {
             <?php foreach ($videos as $video): ?>
                 <article class="video-card">
                     <a class="video-thumb" href="watch.php?slug=<?= rawurlencode($video['slug']) ?>" aria-label="Tonton <?= h($video['title']) ?>">
-                        <img src="https://i.ytimg.com/vi/<?= rawurlencode($video['youtube_video_id']) ?>/hqdefault.jpg" alt="" loading="lazy">
+                        <span class="thumb-label">YOUTUBE <span>VIDEO</span></span>
                         <span class="play-mark" aria-hidden="true">▶</span>
                     </a>
                     <div class="video-card-body">
                         <h2><a href="watch.php?slug=<?= rawurlencode($video['slug']) ?>"><?= h($video['title']) ?></a></h2>
                         <p class="muted"><?= h($video['channel_name'] ?? 'Kanal tidak dicantumkan') ?></p>
-                        <?php if (!empty($video['description'])): ?><p class="description"><?= h(mb_strimwidth((string) $video['description'], 0, 150, '…', 'UTF-8')) ?></p><?php endif; ?>
+                        <?php if (!empty($video['description'])): ?><p class="description"><?= h($video['description']) ?></p><?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>
