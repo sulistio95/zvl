@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/auth.php';
+require_once dirname(__DIR__) . '/app/audit.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) { http_response_code(503); exit('Database belum dikonfigurasi.'); }
 
@@ -17,16 +18,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Nama wajib diisi dan slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.';
         } else {
             try {
+                $pdo->beginTransaction();
                 $stmt = $pdo->prepare('INSERT INTO categories (name, slug, description) VALUES (:name, :slug, :description)');
                 $stmt->execute(['name' => $name, 'slug' => $slug, 'description' => $description ?: null]);
+                $categoryId = (int) $pdo->lastInsertId();
+                write_audit_log($pdo, (int) $user['id'], 'category.created', 'category', $categoryId, [
+                    'name' => $name,
+                    'slug' => $slug,
+                ]);
+                $pdo->commit();
                 header('Location: categories.php'); exit;
             } catch (PDOException $e) { $error = 'Kategori gagal disimpan. Pastikan slug belum digunakan.'; }
         }
     } elseif ($action === 'toggle') {
         $id = (int) ($_POST['id'] ?? 0);
         if ($id > 0) {
-            $stmt = $pdo->prepare('UPDATE categories SET is_active = IF(is_active = 1, 0, 1) WHERE id = :id');
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare('SELECT is_active FROM categories WHERE id = :id FOR UPDATE');
             $stmt->execute(['id' => $id]);
+            $current = $stmt->fetchColumn();
+            if ($current !== false) {
+                $newStatus = (int) $current === 1 ? 0 : 1;
+                $update = $pdo->prepare('UPDATE categories SET is_active = :active WHERE id = :id');
+                $update->execute(['active' => $newStatus, 'id' => $id]);
+                write_audit_log($pdo, (int) $user['id'], 'category.status_changed', 'category', $id, [
+                    'is_active' => $newStatus,
+                ]);
+            }
+            $pdo->commit();
         }
         header('Location: categories.php'); exit;
     }
