@@ -43,4 +43,28 @@ foreach ($invalid as $url) {
     }
 }
 
-echo 'YouTube URL validation tests passed (' . count($valid) . ' valid, ' . count($invalid) . ' invalid).' . PHP_EOL;
+
+$validEvidence = [
+    'https://example.org/permission',
+    'https://creativecommons.org/licenses/by/4.0/',
+];
+$invalidEvidence = [
+    'http://example.org/permission',
+    'javascript://example.org/permission',
+    'https://user:pass@example.org/permission',
+    'not-a-url',
+    '',
+];
+foreach ($validEvidence as $url) {
+    if (!is_valid_https_evidence_url($url)) {
+        fwrite(STDERR, "Unexpectedly rejected evidence URL: {$url}" . PHP_EOL);
+        exit(1);
+    }
+}
+foreach ($invalidEvidence as $url) {
+    if (is_valid_https_evidence_url($url)) {
+        fwrite(STDERR, "Unexpectedly accepted evidence URL: {$url}" . PHP_EOL);
+        exit(1);
+    }
+}
+echo 'YouTube URL and rights-evidence validation tests passed (' . count($valid) . ' valid video URLs, ' . count($invalid) . ' invalid video URLs, ' . count($validEvidence) . ' valid evidence URLs, ' . count($invalidEvidence) . ' invalid evidence URLs).' . PHP_EOL;
