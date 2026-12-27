@@ -57,8 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
                 $error = 'Pemeriksaan hak kanal gagal disimpan.';
             }
+        } else {
+            $error = 'Status pemeriksaan tidak valid; persetujuan memerlukan catatan dan URL bukti HTTPS yang valid.';
         }
-        $error = 'Persetujuan memerlukan catatan pemeriksaan dan URL bukti HTTPS yang valid.';
     }
 }
 $rows = $pdo->query('SELECT id, channel_name, channel_url, rights_status, rights_notes, rights_evidence_url FROM channels ORDER BY id DESC')->fetchAll();
