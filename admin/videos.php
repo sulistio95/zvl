@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/auth.php';
+require_once dirname(__DIR__) . '/app/audit.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) {
     http_response_code(503);
@@ -118,6 +119,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
+                write_audit_log($pdo, (int) $user['id'], 'video.created', 'video', $videoIdInserted, [
+                    'title' => $title,
+                    'youtube_video_id' => $videoId,
+                    'category_ids' => $categoryIds,
+                ]);
+                write_audit_log($pdo, (int) $user['id'], 'video.categories_updated', 'video', $id, [
+                    'category_ids' => $categoryIds,
+                ]);
                 $pdo->commit();
                 header('Location: videos.php');
                 exit;
@@ -177,38 +186,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             && in_array($status, ['pending', 'approved', 'rejected'], true)
             && ($status !== 'approved' || ($notes !== '' && $validEvidence))
         ) {
-            $stmt = $pdo->prepare(
-                'UPDATE videos
-                 SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
-                     reviewed_by = :reviewer, reviewed_at = NOW()
-                 WHERE id = :id'
-            );
-            $stmt->execute([
-                'status' => $status,
-                'notes' => $notes ?: null,
-                'evidence' => $evidence ?: null,
-                'reviewer' => $user['id'],
-                'id' => $id,
-            ]);
-            header('Location: videos.php');
-            exit;
+            try {
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare(
+                    'UPDATE videos
+                     SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
+                         reviewed_by = :reviewer, reviewed_at = NOW()
+                     WHERE id = :id'
+                );
+                $stmt->execute([
+                    'status' => $status,
+                    'notes' => $notes ?: null,
+                    'evidence' => $evidence ?: null,
+                    'reviewer' => $user['id'],
+                    'id' => $id,
+                ]);
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException('Video tidak ditemukan atau tidak berubah.');
+                }
+                write_audit_log($pdo, (int) $user['id'], 'video.rights_reviewed', 'video', $id, [
+                    'rights_status' => $status,
+                    'evidence_url' => $evidence ?: null,
+                ]);
+                $pdo->commit();
+                header('Location: videos.php');
+                exit;
+            } catch (Throwable $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $error = 'Pemeriksaan hak gagal disimpan.';
+            }
         }
 
         $error = 'Persetujuan hak publikasi membutuhkan catatan dan URL bukti HTTPS yang valid.';
     } elseif ($action === 'publish' && ($user['role'] ?? '') === 'admin') {
         $id = (int) ($_POST['id'] ?? 0);
-        $stmt = $pdo->prepare(
-            "UPDATE videos
-             SET publication_status = 'published', published_at = NOW()
-             WHERE id = :id AND rights_status = 'approved'"
-        );
-        $stmt->execute(['id' => $id]);
+        try {
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare(
+                "UPDATE videos
+                 SET publication_status = 'published', published_at = NOW()
+                 WHERE id = :id AND rights_status = 'approved'"
+            );
+            $stmt->execute(['id' => $id]);
 
-        if ($stmt->rowCount() === 0) {
-            $error = 'Video tidak dapat diterbitkan. Pastikan pemeriksaan hak berstatus disetujui.';
-        } else {
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException('Video belum disetujui atau tidak ditemukan.');
+            }
+            write_audit_log($pdo, (int) $user['id'], 'video.published', 'video', $id);
+            $pdo->commit();
             header('Location: videos.php');
             exit;
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $error = 'Video tidak dapat diterbitkan. Pastikan pemeriksaan hak berstatus disetujui.';
         }
     }
 }
