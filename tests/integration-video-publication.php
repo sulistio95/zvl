@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+require_once dirname(__DIR__) . '/app/helpers.php';
+require_once dirname(__DIR__) . '/app/audit.php';
+
+if (!$pdo instanceof PDO) {
+    throw new RuntimeException('Test database is not configured.');
+}
+
+$checks = 0;
+function video_check(bool $condition, string $message): void
+{
+    global $checks;
+    if (!$condition) {
+        throw new RuntimeException('FAIL: ' . $message);
+    }
+    $checks++;
+    echo "PASS: {$message}\n";
+}
+
+$email = 'video-ci-' . bin2hex(random_bytes(6)) . '@example.test';
+$hash = password_hash('Video-Test-Password-123!', PASSWORD_DEFAULT);
+$pdo->prepare(
+    "INSERT INTO users (name, email, password_hash, role, is_active)
+     VALUES ('Video CI', :email, :hash, 'admin', 1)"
+)->execute(['email' => $email, 'hash' => $hash]);
+$userId = (int) $pdo->lastInsertId();
+
+$categorySlug = 'video-ci-' . bin2hex(random_bytes(5));
+$pdo->prepare('INSERT INTO categories (name, slug, is_active) VALUES (:name, :slug, 1)')
+    ->execute(['name' => 'Video CI Category', 'slug' => $categorySlug]);
+$categoryId = (int) $pdo->lastInsertId();
+
+$videoIds = [];
+try {
+    $insert = $pdo->prepare(
+        'INSERT INTO videos (title, slug, youtube_video_id, youtube_url, publication_status, rights_status)
+         VALUES (:title, :slug, :youtube_id, :youtube_url, :publication, :rights)'
+    );
+
+    $fixtures = [
+        ['draft-approved', 'draft', 'approved'],
+        ['published-unreviewed', 'published', 'unreviewed'],
+        ['published-rejected', 'published', 'rejected'],
+        ['published-approved', 'published', 'approved'],
+    ];
+
+    foreach ($fixtures as $index => [$slugSuffix, $publication, $rights]) {
+        $insert->execute([
+            'title' => 'Video CI ' . $slugSuffix,
+            'slug' => 'video-ci-' . $slugSuffix . '-' . bin2hex(random_bytes(3)),
+            'youtube_id' => sprintf('Abcdefg%03d', $index),
+            'youtube_url' => 'https://www.youtube.com/watch?v=' . sprintf('Abcdefg%03d', $index),
+            'publication' => $publication,
+            'rights' => $rights,
+        ]);
+        $videoIds[$slugSuffix] = (int) $pdo->lastInsertId();
+    }
+
+    $link = $pdo->prepare('INSERT INTO video_categories (video_id, category_id) VALUES (:video_id, :category_id)');
+    $link->execute(['video_id' => $videoIds['published-approved'], 'category_id' => $categoryId]);
+
+    $publicRows = $pdo->query(
+        "SELECT id FROM videos
+         WHERE publication_status = 'published' AND rights_status = 'approved'"
+    )->fetchAll(PDO::FETCH_COLUMN);
+    video_check(count($publicRows) === 1 && (int) $publicRows[0] === $videoIds['published-approved'],
+        'public catalog query excludes drafts and videos without approved rights');
+
+    $attempt = $pdo->prepare(
+        "UPDATE videos SET publication_status = 'published', published_at = NOW()
+         WHERE id = :id AND rights_status = 'approved'"
+    );
+    $attempt->execute(['id' => $videoIds['published-unreviewed']]);
+    video_check($attempt->rowCount() === 0, 'publication gate refuses a video without rights approval');
+
+    $attempt->execute(['id' => $videoIds['draft-approved']]);
+    video_check($attempt->rowCount() === 1, 'publication gate permits a video with approved rights');
+
+    $watch = $pdo->prepare(
+        "SELECT id FROM videos
+         WHERE slug = (SELECT slug FROM videos WHERE id = :id)
+           AND publication_status = 'published'
+           AND rights_status = 'approved'
+         LIMIT 1"
+    );
+    $watch->execute(['id' => $videoIds['published-approved']]);
+    video_check((int) $watch->fetchColumn() === $videoIds['published-approved'],
+        'watch-page lookup returns approved published video');
+
+    $watch->execute(['id' => $videoIds['published-rejected']]);
+    video_check($watch->fetchColumn() === false, 'watch-page lookup hides rejected video');
+
+    $categoryCheck = $pdo->prepare(
+        'SELECT COUNT(*) FROM video_categories vc
+         INNER JOIN categories c ON c.id = vc.category_id
+         WHERE vc.video_id = :video_id AND c.is_active = 1'
+    );
+    $categoryCheck->execute(['video_id' => $videoIds['published-approved']]);
+    video_check((int) $categoryCheck->fetchColumn() === 1, 'video-category association is queryable');
+
+    video_check(
+        youtube_embed_url('Abcdefghijk') === 'https://www.youtube-nocookie.com/embed/Abcdefghijk',
+        'valid YouTube ID generates privacy-enhanced official embed URL'
+    );
+    video_check(youtube_embed_url('not-valid') === null, 'invalid YouTube ID cannot generate an embed URL');
+
+    $pdo->beginTransaction();
+    write_audit_log($pdo, $userId, 'video.categories_updated', 'video', $videoIds['published-approved'], [
+        'category_ids' => [$categoryId],
+    ]);
+    $pdo->commit();
+    $audit = $pdo->prepare(
+        "SELECT COUNT(*) FROM audit_logs
+         WHERE user_id = :user_id AND action = 'video.categories_updated' AND entity_id = :entity_id"
+    );
+    $audit->execute(['user_id' => $userId, 'entity_id' => $videoIds['published-approved']]);
+    video_check((int) $audit->fetchColumn() === 1, 'video category update audit entry is persisted');
+
+    echo "Completed {$checks} video publication checks.\n";
+} finally {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    if ($videoIds !== []) {
+        $ids = array_values($videoIds);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $pdo->prepare("DELETE FROM audit_logs WHERE entity_type = 'video' AND entity_id IN ({$marks})")->execute($ids);
+        $pdo->prepare("DELETE FROM videos WHERE id IN ({$marks})")->execute($ids);
+    }
+    $pdo->prepare('DELETE FROM categories WHERE id = :id')->execute(['id' => $categoryId]);
+    $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $userId]);
+}
