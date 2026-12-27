@@ -67,4 +67,35 @@ foreach ($invalidEvidence as $url) {
         exit(1);
     }
 }
-echo 'YouTube URL and rights-evidence validation tests passed (' . count($valid) . ' valid video URLs, ' . count($invalid) . ' invalid video URLs, ' . count($validEvidence) . ' valid evidence URLs, ' . count($invalidEvidence) . ' invalid evidence URLs).' . PHP_EOL;
+$validChannels = [
+    'https://www.youtube.com/@example_channel',
+    'https://youtube.com/channel/UC1234567890123456789012',
+    'https://www.youtube.com/c/example',
+    'https://m.youtube.com/user/example',
+];
+$invalidChannels = [
+    'http://www.youtube.com/@example_channel',
+    'https://youtube.com.evil.test/@example_channel',
+    'https://evil.test/@example_channel',
+    'https://user:pass@youtube.com/@example_channel',
+    'https://youtube.com:8443/@example_channel',
+    'https://youtube.com/',
+    'https://youtube.com/watch?v=AbCdEf_1234',
+    'https://youtube.com/@ab',
+    'https://youtube.com/@example_channel/extra',
+    'https://youtube.com/@example_channel?feature=share',
+];
+foreach ($validChannels as $url) {
+    if (!is_valid_youtube_channel_url($url)) {
+        fwrite(STDERR, "Unexpectedly rejected channel URL: {$url}" . PHP_EOL);
+        exit(1);
+    }
+}
+foreach ($invalidChannels as $url) {
+    if (is_valid_youtube_channel_url($url)) {
+        fwrite(STDERR, "Unexpectedly accepted channel URL: {$url}" . PHP_EOL);
+        exit(1);
+    }
+}
+
+echo 'YouTube URL, channel URL, and rights-evidence validation tests passed (' . count($valid) . ' valid video URLs, ' . count($invalid) . ' invalid video URLs, ' . count($validEvidence) . ' valid evidence URLs, ' . count($invalidEvidence) . ' invalid evidence URLs).' . PHP_EOL;
