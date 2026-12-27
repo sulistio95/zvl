@@ -23,7 +23,7 @@ function h(string $value): string {
 </head>
 <body>
 <main>
-<h1>Dashboard ZVL</h1>
+<h1>Dashboard ZVL</h1>\n<nav><a href="categories.php">Kategori</a> · <a href="channels.php">Kanal YouTube</a> · <a href="videos.php">Video</a></nav>
 <p>Masuk sebagai <?= h((string) $user['name']) ?> (<?= h((string) $user['role']) ?>).</p>
 <ul>
 <li>Total video: <?= $counts['videos'] ?></li>
