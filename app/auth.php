@@ -37,9 +37,37 @@ function verify_csrf(?string $token): bool
 
 function current_user(): ?array
 {
-    return isset($_SESSION['user']) && is_array($_SESSION['user'])
-        ? $_SESSION['user']
-        : null;
+    global $pdo;
+
+    if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+        return null;
+    }
+
+    $sessionUser = $_SESSION['user'];
+    $userId = (int) ($sessionUser['id'] ?? 0);
+    if ($userId < 1 || !$pdo instanceof PDO) {
+        unset($_SESSION['user']);
+        return null;
+    }
+
+    $stmt = $pdo->prepare('SELECT id, name, email, role, is_active FROM users WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $userId]);
+    $user = $stmt->fetch();
+
+    if (!$user || (int) $user['is_active'] !== 1) {
+        unset($_SESSION['user']);
+        session_regenerate_id(true);
+        return null;
+    }
+
+    $_SESSION['user'] = [
+        'id' => (int) $user['id'],
+        'name' => $user['name'],
+        'email' => $user['email'],
+        'role' => $user['role'],
+    ];
+
+    return $_SESSION['user'];
 }
 
 function require_login(): array
