@@ -15,10 +15,17 @@ if (!$pdo instanceof PDO) {
 
 $email = strtolower(trim((string) ($argv[1] ?? '')));
 $name = trim((string) ($argv[2] ?? ''));
-$password = (string) ($argv[3] ?? '');
 
-if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $name === '' || strlen($password) < 12) {
-    fwrite(STDERR, "Penggunaan: php cli/create-admin.php email nama kata_sandi_minimal_12_karakter\n");
+if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $name === '') {
+    fwrite(STDERR, "Penggunaan: php cli/create-admin.php email nama\n");
+    exit(1);
+}
+
+fwrite(STDOUT, "Kata sandi administrator (minimal 12 karakter): ");
+$password = trim((string) fgets(STDIN));
+
+if (strlen($password) < 12) {
+    fwrite(STDERR, "Kata sandi terlalu pendek.\n");
     exit(1);
 }
 
@@ -35,4 +42,4 @@ $insert = $pdo->prepare(
 );
 $insert->execute(['name' => $name, 'email' => $email, 'hash' => $hash]);
 
-fwrite(STDOUT, "Administrator berhasil dibuat. Hapus riwayat shell yang mungkin menyimpan kata sandi.\n");
+fwrite(STDOUT, "Administrator berhasil dibuat.\n");
