@@ -51,3 +51,21 @@ function youtube_embed_url(string $videoId): ?string
 
     return 'https://www.youtube-nocookie.com/embed/' . $videoId;
 }
+
+/**
+ * Validate an absolute HTTPS URL for rights evidence.
+ */
+function is_valid_https_evidence_url(string $url): bool
+{
+    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return false;
+    }
+
+    $parts = parse_url($url);
+    return is_array($parts)
+        && strtolower((string) ($parts['scheme'] ?? '')) === 'https'
+        && isset($parts['host'])
+        && trim((string) $parts['host']) !== ''
+        && !isset($parts['user'])
+        && !isset($parts['pass']);
+}
