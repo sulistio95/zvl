@@ -53,6 +53,34 @@ function youtube_embed_url(string $videoId): ?string
 }
 
 /**
+ * Accept only recognizable HTTPS YouTube channel URL formats.
+ */
+function is_valid_youtube_channel_url(string $url): bool
+{
+    $parts = parse_url($url);
+    if (!is_array($parts)
+        || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+        || isset($parts['user'])
+        || isset($parts['pass'])
+        || (isset($parts['port']) && (int) $parts['port'] !== 443)
+        || isset($parts['query'])
+        || isset($parts['fragment'])) {
+        return false;
+    }
+
+    $host = strtolower((string) ($parts['host'] ?? ''));
+    if (!in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
+        return false;
+    }
+
+    $path = (string) ($parts['path'] ?? '');
+    return preg_match(
+        '~^/(?:@[A-Za-z0-9._-]{3,30}|channel/UC[A-Za-z0-9_-]{22}|c/[A-Za-z0-9._-]{1,100}|user/[A-Za-z0-9._-]{1,100})/?$~',
+        $path
+    ) === 1;
+}
+
+/**
  * Validate an absolute HTTPS URL for rights evidence.
  */
 function is_valid_https_evidence_url(string $url): bool
