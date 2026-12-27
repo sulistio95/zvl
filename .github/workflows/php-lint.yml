@@ -1,4 +1,4 @@
-name: PHP syntax
+name: PHP checks
 
 on:
   push:
@@ -37,3 +37,41 @@ jobs:
           while IFS= read -r -d '' file; do
             php -l "$file"
           done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+  integration:
+    name: MySQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: zvl_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Configure test database
+        run: |
+          php -r 'file_put_contents("config/database.php", "<?php return [\"host\" => \"127.0.0.1\", \"port\" => 3306, \"database\" => \"zvl_test\", \"username\" => \"root\", \"password\" => \"root\", \"charset\" => \"utf8mb4\"];");'
+
+      - name: Create schema and authentication migration
+        run: |
+          php -r '$pdo = new PDO("mysql:host=127.0.0.1;dbname=zvl_test;charset=utf8mb4", "root", "root", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); foreach (["database/schema.sql", "database/migrations/0002_auth_security.sql"] as $file) { $sql = file_get_contents($file); foreach (array_filter(array_map("trim", explode(";", $sql))) as $statement) { $pdo->exec($statement); } }'
+
+      - name: Run authentication and audit integration tests
+        run: php tests/integration-auth-audit.php
