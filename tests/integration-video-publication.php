@@ -51,8 +51,8 @@ try {
         $insert->execute([
             'title' => 'Video CI ' . $slugSuffix,
             'slug' => 'video-ci-' . $slugSuffix . '-' . bin2hex(random_bytes(3)),
-            'youtube_id' => sprintf('Abcdefg%03d', $index),
-            'youtube_url' => 'https://www.youtube.com/watch?v=' . sprintf('Abcdefg%03d', $index),
+            'youtube_id' => sprintf('Abcdefgh%03d', $index),
+            'youtube_url' => 'https://www.youtube.com/watch?v=' . sprintf('Abcdefgh%03d', $index),
             'publication' => $publication,
             'rights' => $rights,
         ]);
