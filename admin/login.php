@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'email' => $user['email'],
             'role' => $user['role'],
         ];
+        $_SESSION['auth_password_hash'] = (string) $user['password_hash'];
         unset($_SESSION['csrf_token']);
         header('Location: index.php');
         exit;
