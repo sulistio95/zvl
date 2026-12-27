@@ -165,12 +165,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$exists->fetchColumn()) {
                     throw new RuntimeException('Video tidak ditemukan.');
                 }
-                $stmt = $pdo->prepare(
-                    'UPDATE videos
-                     SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
-                         reviewed_by = :reviewer, reviewed_at = NOW()
-                     WHERE id = :id'
-                );
+                $reviewSql = $status === 'approved'
+                    ? 'UPDATE videos
+                       SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
+                           reviewed_by = :reviewer, reviewed_at = NOW()
+                       WHERE id = :id'
+                    : "UPDATE videos
+                       SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
+                           reviewed_by = :reviewer, reviewed_at = NOW(),
+                           publication_status = 'draft', published_at = NULL
+                       WHERE id = :id";
+                $stmt = $pdo->prepare($reviewSql);
                 $stmt->execute([
                     'status' => $status,
                     'notes' => $notes ?: null,
