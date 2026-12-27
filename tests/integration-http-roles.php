@@ -174,6 +174,36 @@ try {
     $publication->execute(['id' => $videoId]);
     http_role_check($publication->fetchColumn() === 'published', 'admin can publish a video after rights approval');
 
+    $adminReject = http_request($base . '/admin/videos.php', $adminCookie, [
+        'csrf_token' => $adminCsrf,
+        'action' => 'review',
+        'id' => (string) $videoId,
+        'rights_status' => 'rejected',
+        'rights_notes' => 'Rights evidence withdrawn for regression test',
+        'rights_evidence_url' => 'https://example.test/withdrawn',
+    ]);
+    $status->execute(['id' => $videoId]);
+    $publication->execute(['id' => $videoId]);
+    http_role_check(
+        $status->fetchColumn() === 'rejected' && $publication->fetchColumn() === 'draft',
+        'withdrawing video rights automatically returns publication to draft'
+    );
+
+    $adminReapprove = http_request($base . '/admin/videos.php', $adminCookie, [
+        'csrf_token' => $adminCsrf,
+        'action' => 'review',
+        'id' => (string) $videoId,
+        'rights_status' => 'approved',
+        'rights_notes' => 'Rights evidence re-verified for regression test',
+        'rights_evidence_url' => 'https://example.test/permission',
+    ]);
+    $status->execute(['id' => $videoId]);
+    $publication->execute(['id' => $videoId]);
+    http_role_check(
+        $status->fetchColumn() === 'approved' && $publication->fetchColumn() === 'draft',
+        're-approval does not republish a video without a new explicit publish action'
+    );
+
     echo "Completed {$checks} HTTP role checks.\n";
 } finally {
     proc_terminate($process);
