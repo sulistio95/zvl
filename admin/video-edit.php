@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/auth.php';
-require_once dirname(__DIR__) . '/app/audit.php';
+require_once dirname(__DIR__) . '/app/video_management.php';
 require_once dirname(__DIR__) . '/app/helpers.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) {
@@ -69,47 +69,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            $sourceChanged = !hash_equals((string) $video['youtube_video_id'], $newVideoId);
-            if ($sourceChanged) {
-                $update = $pdo->prepare(
-                    "UPDATE videos
-                     SET channel_id = :channel_id, title = :title, slug = :slug,
-                         description = :description, youtube_url = :url, youtube_video_id = :video_id,
-                         rights_status = 'unreviewed', rights_notes = NULL, rights_evidence_url = NULL,
-                         reviewed_by = NULL, reviewed_at = NULL,
-                         publication_status = 'draft', published_at = NULL,
-                         embed_available = NULL, embed_checked_at = NULL
-                     WHERE id = :id"
-                );
-            } else {
-                $update = $pdo->prepare(
-                    'UPDATE videos
-                     SET channel_id = :channel_id, title = :title, slug = :slug,
-                         description = :description, youtube_url = :url
-                     WHERE id = :id'
-                );
-            }
-
-            $params = [
-                'channel_id' => $channelId > 0 ? $channelId : null,
+            $sourceChanged = update_video_metadata($pdo, (int) $user['id'], $id, $video, [
+                'channel_id' => $channelId,
                 'title' => $title,
                 'slug' => $slug,
-                'description' => $description !== '' ? $description : null,
-                'url' => $url,
-                'id' => $id,
-            ];
-            if ($sourceChanged) {
-                $params['video_id'] = $newVideoId;
-            }
-            $pdo->beginTransaction();
-            $update->execute($params);
-            write_audit_log($pdo, (int) $user['id'], 'video.metadata_updated', 'video', $id, [
-                'changed_fields' => ['title', 'slug', 'description', 'channel_id', 'youtube_url'],
-                'source_changed' => $sourceChanged,
-                'previous_youtube_video_id' => $sourceChanged ? (string) $video['youtube_video_id'] : null,
+                'description' => $description,
+                'youtube_url' => $url,
                 'youtube_video_id' => $newVideoId,
             ]);
-            $pdo->commit();
 
             header('Location: videos.php');
             exit;
