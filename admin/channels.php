@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/auth.php';
 require_once dirname(__DIR__) . '/app/audit.php';
+require_once dirname(__DIR__) . '/app/helpers.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) { http_response_code(503); exit('Database belum dikonfigurasi.'); }
 function esc(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
@@ -40,8 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $status = (string) ($_POST['rights_status'] ?? '');
         $notes = trim((string) ($_POST['rights_notes'] ?? ''));
         $evidence = trim((string) ($_POST['rights_evidence_url'] ?? ''));
-        $validEvidence = filter_var($evidence, FILTER_VALIDATE_URL)
-            && strtolower((string) parse_url($evidence, PHP_URL_SCHEME)) === 'https';
+        $validEvidence = is_valid_https_evidence_url($evidence);
         if ($id > 0 && in_array($status, ['pending', 'approved', 'rejected'], true) && ($status !== 'approved' || ($notes !== '' && $validEvidence))) {
             try {
                 $pdo->beginTransaction();
