@@ -14,35 +14,6 @@ function esc(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function youtube_id(string $url): ?string
-{
-    $parts = parse_url($url);
-    if (!is_array($parts)) {
-        return null;
-    }
-
-    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-    if ($scheme !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
-        return null;
-    }
-
-    $host = strtolower((string) ($parts['host'] ?? ''));
-    $path = (string) ($parts['path'] ?? '');
-    $id = null;
-
-    if (in_array($host, ['youtu.be', 'www.youtu.be'], true)) {
-        $id = trim($path, '/');
-    } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
-        if ($path === '/watch') {
-            parse_str((string) ($parts['query'] ?? ''), $query);
-            $id = $query['v'] ?? null;
-        } elseif (preg_match('~^/(?:embed|shorts)/([A-Za-z0-9_-]{11})$~', $path, $match)) {
-            $id = $match[1];
-        }
-    }
-
-    return is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/', $id) ? $id : null;
-}
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {
@@ -74,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description = trim((string) ($_POST['description'] ?? ''));
     $url = trim((string) ($_POST['youtube_url'] ?? ''));
     $channelId = (int) ($_POST['channel_id'] ?? 0);
-    $newVideoId = youtube_id($url);
+    $newVideoId = youtube_video_id_from_url($url);
 
     if (
         $title === ''
