@@ -42,9 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id > 0 && in_array($status, ['pending', 'approved', 'rejected'], true) && ($status !== 'approved' || ($notes !== '' && filter_var($evidence, FILTER_VALIDATE_URL)))) {
             try {
                 $pdo->beginTransaction();
+                $exists = $pdo->prepare('SELECT id FROM channels WHERE id = :id FOR UPDATE');
+                $exists->execute(['id' => $id]);
+                if (!$exists->fetchColumn()) { throw new RuntimeException('Kanal tidak ditemukan.'); }
                 $stmt = $pdo->prepare('UPDATE channels SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence, reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id');
                 $stmt->execute(['status' => $status, 'notes' => $notes ?: null, 'evidence' => $evidence ?: null, 'reviewer' => $user['id'], 'id' => $id]);
-                if ($stmt->rowCount() !== 1) { throw new RuntimeException('Kanal tidak ditemukan atau tidak berubah.'); }
                 write_audit_log($pdo, (int) $user['id'], 'channel.rights_reviewed', 'channel', $id, [
                     'rights_status' => $status,
                     'evidence_url' => $evidence ?: null,
