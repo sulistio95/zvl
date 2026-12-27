@@ -69,6 +69,9 @@ jobs:
         run: |
           php -r 'file_put_contents("config/database.php", "<?php return [\"host\" => \"127.0.0.1\", \"port\" => 3306, \"database\" => \"zvl_test\", \"username\" => \"root\", \"password\" => \"root\", \"charset\" => \"utf8mb4\"];");'
 
+      - name: Run YouTube URL validation tests
+        run: php tests/youtube-url-validation.php
+
       - name: Create schema and authentication migration
         run: |
           php -r '$pdo = new PDO("mysql:host=127.0.0.1;dbname=zvl_test;charset=utf8mb4", "root", "root", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); foreach (["database/schema.sql", "database/migrations/0002_auth_security.sql"] as $file) { $sql = file_get_contents($file); foreach (array_filter(array_map("trim", explode(";", $sql))) as $statement) { $pdo->exec($statement); } }'
