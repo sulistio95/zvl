@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $channelId = trim((string) ($_POST['youtube_channel_id'] ?? ''));
         $parts = parse_url($url);
         $host = strtolower((string) ($parts['host'] ?? ''));
-        if ($name === '' || !in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true) || !str_starts_with((string)($parts['path'] ?? ''), '/')) {
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if ($name === '' || $scheme !== 'https' || !in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true) || !str_starts_with((string)($parts['path'] ?? ''), '/')) {
             $error = 'Masukkan nama dan URL kanal YouTube yang valid.';
         } else {
             try {
@@ -39,7 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $status = (string) ($_POST['rights_status'] ?? '');
         $notes = trim((string) ($_POST['rights_notes'] ?? ''));
         $evidence = trim((string) ($_POST['rights_evidence_url'] ?? ''));
-        if ($id > 0 && in_array($status, ['pending', 'approved', 'rejected'], true) && ($status !== 'approved' || ($notes !== '' && filter_var($evidence, FILTER_VALIDATE_URL)))) {
+        $validEvidence = filter_var($evidence, FILTER_VALIDATE_URL)
+            && strtolower((string) parse_url($evidence, PHP_URL_SCHEME)) === 'https';
+        if ($id > 0 && in_array($status, ['pending', 'approved', 'rejected'], true) && ($status !== 'approved' || ($notes !== '' && $validEvidence))) {
             try {
                 $pdo->beginTransaction();
                 $exists = $pdo->prepare('SELECT id FROM channels WHERE id = :id FOR UPDATE');
@@ -58,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Pemeriksaan hak kanal gagal disimpan.';
             }
         }
-        $error = 'Persetujuan memerlukan catatan pemeriksaan dan URL bukti yang valid.';
+        $error = 'Persetujuan memerlukan catatan pemeriksaan dan URL bukti HTTPS yang valid.';
     }
 }
 $rows = $pdo->query('SELECT id, channel_name, channel_url, rights_status, rights_notes, rights_evidence_url FROM channels ORDER BY id DESC')->fetchAll();
