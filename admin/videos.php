@@ -14,34 +14,6 @@ function esc(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function youtube_id(string $url): ?string
-{
-    $parts = parse_url($url);
-    if (!is_array($parts)) {
-        return null;
-    }
-
-    $host = strtolower((string) ($parts['host'] ?? ''));
-    $path = (string) ($parts['path'] ?? '');
-    $id = null;
-
-    if (in_array($host, ['youtu.be', 'www.youtu.be'], true)) {
-        $id = trim($path, '/');
-    }
-
-    if (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
-        if ($path === '/watch') {
-            parse_str((string) ($parts['query'] ?? ''), $query);
-            $id = $query['v'] ?? null;
-        }
-
-        if (preg_match('~^/(?:embed|shorts)/([A-Za-z0-9_-]{11})$~', $path, $match)) {
-            $id = $match[1];
-        }
-    }
-
-    return is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/', $id) ? $id : null;
-}
 
 /**
  * Return unique active category IDs, or null if any submitted ID is invalid.
@@ -89,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $url = trim((string) ($_POST['youtube_url'] ?? ''));
         $slug = strtolower(trim((string) ($_POST['slug'] ?? '')));
         $channelId = (int) ($_POST['channel_id'] ?? 0);
-        $videoId = youtube_id($url);
+        $videoId = youtube_video_id_from_url($url);
         $categoryIds = submitted_category_ids($pdo, $_POST['category_ids'] ?? []);
 
         if ($title === '' || $videoId === null || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
