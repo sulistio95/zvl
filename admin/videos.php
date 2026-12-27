@@ -151,8 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $notes = trim((string) ($_POST['rights_notes'] ?? ''));
         $evidence = trim((string) ($_POST['rights_evidence_url'] ?? ''));
 
-        $validEvidence = filter_var($evidence, FILTER_VALIDATE_URL)
-            && strtolower((string) parse_url($evidence, PHP_URL_SCHEME)) === 'https';
+        $validEvidence = is_valid_https_evidence_url($evidence);
 
         if (
             $id > 0
