@@ -183,6 +183,33 @@ try {
         'metadata-only edits preserve existing rights approval and publication'
     );
 
+    // Simulate another editor changing the source after this form loaded.
+    // The stale form still submits NewVideoID1, so the service must compare it
+    // with the locked database row rather than the stale page snapshot.
+    $staleCurrent = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    $pdo->prepare(
+        "UPDATE videos
+         SET youtube_video_id = 'RaceVideo01',
+             youtube_url = 'https://www.youtube.com/watch?v=RaceVideo01'
+         WHERE id = :id"
+    )->execute(['id' => $approvedVideoId]);
+    $sourceChanged = update_video_metadata($pdo, $userId, $approvedVideoId, $staleCurrent, [
+        'channel_id' => null,
+        'title' => 'Video CI concurrent source edit',
+        'slug' => $staleCurrent['slug'],
+        'description' => 'Concurrent source edit test',
+        'youtube_url' => 'https://www.youtube.com/watch?v=NewVideoID1',
+        'youtube_video_id' => 'NewVideoID1',
+    ]);
+    $afterConcurrentEdit = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    video_check(
+        $sourceChanged
+        && $afterConcurrentEdit['youtube_video_id'] === 'NewVideoID1'
+        && $afterConcurrentEdit['rights_status'] === 'unreviewed'
+        && $afterConcurrentEdit['publication_status'] === 'draft',
+        'concurrent source changes are detected from the locked database row and revoke approval'
+    );
+
     echo "Completed {$checks} video publication checks.\n";
 } finally {
     if ($pdo->inTransaction()) {
