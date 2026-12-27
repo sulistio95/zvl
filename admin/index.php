@@ -24,6 +24,7 @@ function h(string $value): string {
 <body>
 <main>
 <h1>Dashboard ZVL</h1>\n<nav><a href="categories.php">Kategori</a> · <a href="channels.php">Kanal YouTube</a> · <a href="videos.php">Video</a></nav>
+<?php if (($user['role'] ?? '') === 'admin'): ?><p><a href="audit-logs.php">Log aktivitas</a></p><?php endif; ?>
 <p>Masuk sebagai <?= h((string) $user['name']) ?> (<?= h((string) $user['role']) ?>).</p>
 <ul>
 <li>Total video: <?= $counts['videos'] ?></li>
