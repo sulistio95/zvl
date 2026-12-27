@@ -50,12 +50,14 @@ function current_user(): ?array
         return null;
     }
 
-    $stmt = $pdo->prepare('SELECT id, name, email, role, is_active FROM users WHERE id = :id LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, name, email, password_hash, role, is_active FROM users WHERE id = :id LIMIT 1');
     $stmt->execute(['id' => $userId]);
     $user = $stmt->fetch();
 
-    if (!$user || (int) $user['is_active'] !== 1) {
-        unset($_SESSION['user']);
+    if (!$user || (int) $user['is_active'] !== 1
+        || !isset($_SESSION['auth_password_hash'])
+        || !hash_equals((string) $user['password_hash'], (string) $_SESSION['auth_password_hash'])) {
+        unset($_SESSION['user'], $_SESSION['auth_password_hash']);
         session_regenerate_id(true);
         return null;
     }
