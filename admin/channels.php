@@ -14,10 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = trim((string) ($_POST['channel_name'] ?? ''));
         $url = trim((string) ($_POST['channel_url'] ?? ''));
         $channelId = trim((string) ($_POST['youtube_channel_id'] ?? ''));
-        $parts = parse_url($url);
-        $host = strtolower((string) ($parts['host'] ?? ''));
-        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        if ($name === '' || $scheme !== 'https' || !in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true) || !str_starts_with((string)($parts['path'] ?? ''), '/')) {
+        if ($name === '' || !is_valid_youtube_channel_url($url)) {
             $error = 'Masukkan nama dan URL kanal YouTube yang valid.';
         } else {
             try {
