@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 require_once dirname(__DIR__) . '/app/helpers.php';
 require_once dirname(__DIR__) . '/app/audit.php';
+require_once dirname(__DIR__) . '/app/video_management.php';
 
 if (!$pdo instanceof PDO) {
     throw new RuntimeException('Test database is not configured.');
@@ -118,6 +119,69 @@ try {
     );
     $audit->execute(['user_id' => $userId, 'entity_id' => $videoIds['published-approved']]);
     video_check((int) $audit->fetchColumn() === 1, 'video category update audit entry is persisted');
+
+
+    $approvedVideoId = $videoIds['published-approved'];
+    $seedApproval = $pdo->prepare(
+        "UPDATE videos
+         SET rights_status = 'approved', rights_notes = 'Reviewed rights evidence',
+             rights_evidence_url = 'https://example.test/permission',
+             reviewed_by = :reviewer, reviewed_at = NOW(),
+             publication_status = 'published', published_at = NOW(),
+             embed_available = 1, embed_checked_at = NOW()
+         WHERE id = :id"
+    );
+    $seedApproval->execute(['reviewer' => $userId, 'id' => $approvedVideoId]);
+    $current = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    $sourceChanged = update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+        'channel_id' => null,
+        'title' => 'Video CI changed source',
+        'slug' => $current['slug'],
+        'description' => 'Changed source test',
+        'youtube_url' => 'https://www.youtube.com/watch?v=NewVideoID1',
+        'youtube_video_id' => 'NewVideoID1',
+    ]);
+    video_check($sourceChanged, 'changing the YouTube source is detected');
+    $afterSourceChange = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    video_check(
+        $afterSourceChange['rights_status'] === 'unreviewed'
+        && $afterSourceChange['publication_status'] === 'draft'
+        && $afterSourceChange['rights_notes'] === null
+        && $afterSourceChange['rights_evidence_url'] === null
+        && $afterSourceChange['reviewed_by'] === null
+        && $afterSourceChange['reviewed_at'] === null
+        && $afterSourceChange['published_at'] === null
+        && $afterSourceChange['embed_available'] === null
+        && $afterSourceChange['embed_checked_at'] === null,
+        'changing the YouTube source clears prior rights, publication, and embed approval'
+    );
+
+    $restoreApproval = $pdo->prepare(
+        "UPDATE videos
+         SET rights_status = 'approved', rights_notes = 'Reviewed rights evidence',
+             rights_evidence_url = 'https://example.test/permission',
+             reviewed_by = :reviewer, reviewed_at = NOW(),
+             publication_status = 'published', published_at = NOW()
+         WHERE id = :id"
+    );
+    $restoreApproval->execute(['reviewer' => $userId, 'id' => $approvedVideoId]);
+    $current = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    $sourceChanged = update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+        'channel_id' => null,
+        'title' => 'Video CI metadata only',
+        'slug' => $current['slug'],
+        'description' => 'Metadata-only edit',
+        'youtube_url' => 'https://www.youtube.com/watch?v=NewVideoID1',
+        'youtube_video_id' => 'NewVideoID1',
+    ]);
+    $afterMetadataEdit = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    video_check(
+        !$sourceChanged
+        && $afterMetadataEdit['rights_status'] === 'approved'
+        && $afterMetadataEdit['publication_status'] === 'published'
+        && $afterMetadataEdit['rights_evidence_url'] === 'https://example.test/permission',
+        'metadata-only edits preserve existing rights approval and publication'
+    );
 
     echo "Completed {$checks} video publication checks.\n";
 } finally {
