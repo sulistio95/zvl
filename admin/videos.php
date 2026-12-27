@@ -124,9 +124,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'youtube_video_id' => $videoId,
                     'category_ids' => $categoryIds,
                 ]);
-                write_audit_log($pdo, (int) $user['id'], 'video.categories_updated', 'video', $id, [
-                    'category_ids' => $categoryIds,
-                ]);
                 $pdo->commit();
                 header('Location: videos.php');
                 exit;
@@ -162,6 +159,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
+                write_audit_log($pdo, (int) $user['id'], 'video.categories_updated', 'video', $id, [
+                    'category_ids' => $categoryIds,
+                ]);
                 $pdo->commit();
                 header('Location: videos.php');
                 exit;
