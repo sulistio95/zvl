@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/app/helpers.php';
+
+$valid = [
+    'https://www.youtube.com/watch?v=AbCdEf_1234' => 'AbCdEf_1234',
+    'https://youtube.com/watch?feature=share&v=AbCdEf_1234' => 'AbCdEf_1234',
+    'https://m.youtube.com/watch?v=AbCdEf_1234' => 'AbCdEf_1234',
+    'https://youtu.be/AbCdEf_1234' => 'AbCdEf_1234',
+    'https://www.youtu.be/AbCdEf_1234' => 'AbCdEf_1234',
+    'https://youtube.com/embed/AbCdEf_1234' => 'AbCdEf_1234',
+    'https://youtube.com/shorts/AbCdEf_1234' => 'AbCdEf_1234',
+    'https://youtu.be/AbCdEf_1234?si=share' => 'AbCdEf_1234',
+    'https://youtube.com:443/watch?v=AbCdEf_1234' => 'AbCdEf_1234',
+];
+
+$invalid = [
+    'http://youtube.com/watch?v=AbCdEf_1234',
+    '//youtube.com/watch?v=AbCdEf_1234',
+    'https://youtube.com.evil.test/watch?v=AbCdEf_1234',
+    'https://evil.test/watch?v=AbCdEf_1234',
+    'https://user:pass@youtube.com/watch?v=AbCdEf_1234',
+    'https://youtube.com:8443/watch?v=AbCdEf_1234',
+    'https://youtube.com/watch?v=short',
+    'https://youtu.be/AbCdEf_1234/extra',
+    'https://youtube.com/embed/AbCdEf_1234/extra',
+    'javascript://youtube.com/watch?v=AbCdEf_1234',
+];
+
+foreach ($valid as $url => $expected) {
+    $actual = youtube_video_id_from_url($url);
+    if ($actual !== $expected) {
+        fwrite(STDERR, "Expected {$expected} for {$url}; got " . var_export($actual, true) . PHP_EOL);
+        exit(1);
+    }
+}
+
+foreach ($invalid as $url) {
+    if (youtube_video_id_from_url($url) !== null) {
+        fwrite(STDERR, "Unexpectedly accepted URL: {$url}" . PHP_EOL);
+        exit(1);
+    }
+}
+
+echo 'YouTube URL validation tests passed (' . count($valid) . ' valid, ' . count($invalid) . ' invalid).' . PHP_EOL;
