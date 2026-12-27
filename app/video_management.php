@@ -9,27 +9,9 @@ require_once __DIR__ . '/audit.php';
  */
 function update_video_metadata(PDO $pdo, int $userId, int $videoId, array $current, array $data): bool
 {
-    $oldVideoId = (string) ($current['youtube_video_id'] ?? '');
     $newVideoId = (string) ($data['youtube_video_id'] ?? '');
     if ($videoId < 1 || preg_match('/^[A-Za-z0-9_-]{11}$/', $newVideoId) !== 1) {
         throw new InvalidArgumentException('Invalid video identifier.');
-    }
-
-    $sourceChanged = !hash_equals($oldVideoId, $newVideoId);
-    if ($sourceChanged) {
-        $sql = "UPDATE videos
-                SET channel_id = :channel_id, title = :title, slug = :slug,
-                    description = :description, youtube_url = :url, youtube_video_id = :video_id,
-                    rights_status = 'unreviewed', rights_notes = NULL, rights_evidence_url = NULL,
-                    reviewed_by = NULL, reviewed_at = NULL,
-                    publication_status = 'draft', published_at = NULL,
-                    embed_available = NULL, embed_checked_at = NULL
-                WHERE id = :id";
-    } else {
-        $sql = 'UPDATE videos
-                SET channel_id = :channel_id, title = :title, slug = :slug,
-                    description = :description, youtube_url = :url
-                WHERE id = :id';
     }
 
     $params = [
@@ -40,9 +22,6 @@ function update_video_metadata(PDO $pdo, int $userId, int $videoId, array $curre
         'url' => (string) ($data['youtube_url'] ?? ''),
         'id' => $videoId,
     ];
-    if ($sourceChanged) {
-        $params['video_id'] = $newVideoId;
-    }
 
     $ownsTransaction = !$pdo->inTransaction();
     if ($ownsTransaction) {
@@ -50,6 +29,35 @@ function update_video_metadata(PDO $pdo, int $userId, int $videoId, array $curre
     }
 
     try {
+        // Read the authoritative source ID under a row lock. The page's earlier
+        // $current snapshot may be stale if another editor saved concurrently.
+        $lock = $pdo->prepare('SELECT youtube_video_id FROM videos WHERE id = :id FOR UPDATE');
+        $lock->execute(['id' => $videoId]);
+        $storedVideoId = $lock->fetchColumn();
+        if ($storedVideoId === false) {
+            throw new InvalidArgumentException('Video tidak ditemukan.');
+        }
+
+        $oldVideoId = (string) $storedVideoId;
+        $sourceChanged = !hash_equals($oldVideoId, $newVideoId);
+
+        if ($sourceChanged) {
+            $sql = "UPDATE videos
+                    SET channel_id = :channel_id, title = :title, slug = :slug,
+                        description = :description, youtube_url = :url, youtube_video_id = :video_id,
+                        rights_status = 'unreviewed', rights_notes = NULL, rights_evidence_url = NULL,
+                        reviewed_by = NULL, reviewed_at = NULL,
+                        publication_status = 'draft', published_at = NULL,
+                        embed_available = NULL, embed_checked_at = NULL
+                    WHERE id = :id";
+            $params['video_id'] = $newVideoId;
+        } else {
+            $sql = 'UPDATE videos
+                    SET channel_id = :channel_id, title = :title, slug = :slug,
+                        description = :description, youtube_url = :url
+                    WHERE id = :id';
+        }
+
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         write_audit_log($pdo, $userId, 'video.metadata_updated', 'video', $videoId, [
