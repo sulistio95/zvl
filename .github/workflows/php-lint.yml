@@ -80,3 +80,4 @@ jobs:
         run: |
           php tests/integration-auth-audit.php
           php tests/integration-video-publication.php
+          php tests/integration-http-roles.php
