@@ -72,9 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         $title === ''
-        || mb_strlen($title) > 255
+        || strlen($title) > 1020
         || $slug === ''
-        || mb_strlen($slug) > 280
+        || strlen($slug) > 280
         || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)
         || $newVideoId === null
         || strlen($url) > 500
@@ -112,15 +112,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            $update->execute([
+            $params = [
                 'channel_id' => $channelId > 0 ? $channelId : null,
                 'title' => $title,
                 'slug' => $slug,
                 'description' => $description !== '' ? $description : null,
                 'url' => $url,
-                'video_id' => $newVideoId,
                 'id' => $id,
-            ]);
+            ];
+            if ($sourceChanged) {
+                $params['video_id'] = $newVideoId;
+            }
+            $update->execute($params);
 
             header('Location: videos.php');
             exit;
