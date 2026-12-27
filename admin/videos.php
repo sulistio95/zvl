@@ -282,6 +282,7 @@ foreach ($links as $link) {
         <?php $videoCategoryIds = array_map(static fn (array $item): int => (int) $item['id'], $categoryMap[(int) $video['id']] ?? []); ?>
         <section>
             <h3><?= esc($video['title']) ?></h3>
+            <p><a href="video-edit.php?id=<?= (int) $video['id'] ?>">Edit metadata video</a></p>
             <p>Kanal: <?= esc($video['channel_name'] ?? 'Tidak ditentukan') ?> · Publikasi: <?= esc($video['publication_status']) ?> · Hak: <?= esc($video['rights_status']) ?></p>
             <p><a href="https://www.youtube.com/watch?v=<?= esc($video['youtube_video_id']) ?>" target="_blank" rel="noopener noreferrer">Buka di YouTube</a></p>
 
