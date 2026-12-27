@@ -28,26 +28,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $pdo->commit();
                 header('Location: categories.php'); exit;
-            } catch (PDOException $e) { $error = 'Kategori gagal disimpan. Pastikan slug belum digunakan.'; }
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                $error = 'Kategori gagal disimpan. Pastikan slug belum digunakan.';
+            }
         }
     } elseif ($action === 'toggle') {
         $id = (int) ($_POST['id'] ?? 0);
         if ($id > 0) {
-            $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT is_active FROM categories WHERE id = :id FOR UPDATE');
-            $stmt->execute(['id' => $id]);
-            $current = $stmt->fetchColumn();
-            if ($current !== false) {
-                $newStatus = (int) $current === 1 ? 0 : 1;
-                $update = $pdo->prepare('UPDATE categories SET is_active = :active WHERE id = :id');
-                $update->execute(['active' => $newStatus, 'id' => $id]);
-                write_audit_log($pdo, (int) $user['id'], 'category.status_changed', 'category', $id, [
-                    'is_active' => $newStatus,
-                ]);
+            try {
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare('SELECT is_active FROM categories WHERE id = :id FOR UPDATE');
+                $stmt->execute(['id' => $id]);
+                $current = $stmt->fetchColumn();
+                if ($current !== false) {
+                    $newStatus = (int) $current === 1 ? 0 : 1;
+                    $update = $pdo->prepare('UPDATE categories SET is_active = :active WHERE id = :id');
+                    $update->execute(['active' => $newStatus, 'id' => $id]);
+                    write_audit_log($pdo, (int) $user['id'], 'category.status_changed', 'category', $id, [
+                        'is_active' => $newStatus,
+                    ]);
+                }
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                $error = 'Status kategori gagal diperbarui.';
             }
-            $pdo->commit();
         }
-        header('Location: categories.php'); exit;
+        if ($error === '') { header('Location: categories.php'); exit; }
     }
 }
 $rows = $pdo->query('SELECT id, name, slug, description, is_active FROM categories ORDER BY name')->fetchAll();
