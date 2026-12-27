@@ -20,6 +20,11 @@ function youtube_id(string $url): ?string
         return null;
     }
 
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    if ($scheme !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+        return null;
+    }
+
     $host = strtolower((string) ($parts['host'] ?? ''));
     $path = (string) ($parts['path'] ?? '');
     $id = null;
@@ -72,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         $title === ''
-        || strlen($title) > 1020
+        || preg_match('/^.{1,255}$/us', $title) !== 1
         || $slug === ''
         || strlen($slug) > 280
         || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)
