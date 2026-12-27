@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/auth.php';
+require_once dirname(__DIR__) . '/app/audit.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) {
     http_response_code(503);
@@ -128,13 +129,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($sourceChanged) {
                 $params['video_id'] = $newVideoId;
             }
+            $pdo->beginTransaction();
             $update->execute($params);
+            write_audit_log($pdo, (int) $user['id'], 'video.metadata_updated', 'video', $id, [
+                'changed_fields' => ['title', 'slug', 'description', 'channel_id', 'youtube_url'],
+                'source_changed' => $sourceChanged,
+                'previous_youtube_video_id' => $sourceChanged ? (string) $video['youtube_video_id'] : null,
+                'youtube_video_id' => $newVideoId,
+            ]);
+            $pdo->commit();
 
             header('Location: videos.php');
             exit;
         } catch (InvalidArgumentException $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $error = $exception->getMessage();
-        } catch (PDOException $exception) {
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $error = 'Video gagal diperbarui. Pastikan slug dan URL video belum digunakan oleh video lain.';
         }
     }
