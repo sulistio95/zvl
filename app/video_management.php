@@ -52,10 +52,6 @@ function update_video_metadata(PDO $pdo, int $userId, int $videoId, array $curre
     try {
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        if ($stmt->rowCount() !== 1) {
-            throw new RuntimeException('Video metadata update did not affect one row.');
-        }
-
         write_audit_log($pdo, $userId, 'video.metadata_updated', 'video', $videoId, [
             'changed_fields' => ['title', 'slug', 'description', 'channel_id', 'youtube_url'],
             'source_changed' => $sourceChanged,
