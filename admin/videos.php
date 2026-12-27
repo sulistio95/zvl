@@ -188,6 +188,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ) {
             try {
                 $pdo->beginTransaction();
+                $exists = $pdo->prepare('SELECT id FROM videos WHERE id = :id FOR UPDATE');
+                $exists->execute(['id' => $id]);
+                if (!$exists->fetchColumn()) {
+                    throw new RuntimeException('Video tidak ditemukan.');
+                }
                 $stmt = $pdo->prepare(
                     'UPDATE videos
                      SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence,
@@ -201,9 +206,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'reviewer' => $user['id'],
                     'id' => $id,
                 ]);
-                if ($stmt->rowCount() !== 1) {
-                    throw new RuntimeException('Video tidak ditemukan atau tidak berubah.');
-                }
                 write_audit_log($pdo, (int) $user['id'], 'video.rights_reviewed', 'video', $id, [
                     'rights_status' => $status,
                     'evidence_url' => $evidence ?: null,
