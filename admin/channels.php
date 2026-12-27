@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__) . '/app/auth.php';
+require_once dirname(__DIR__) . '/app/audit.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) { http_response_code(503); exit('Database belum dikonfigurasi.'); }
 function esc(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
@@ -17,9 +18,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($name === '' || !in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true) || !str_starts_with((string)($parts['path'] ?? ''), '/')) {
             $error = 'Masukkan nama dan URL kanal YouTube yang valid.';
         } else {
-            $stmt = $pdo->prepare('INSERT INTO channels (channel_name, channel_url, youtube_channel_id) VALUES (:name, :url, :channel_id)');
-            $stmt->execute(['name' => $name, 'url' => $url, 'channel_id' => $channelId ?: null]);
-            header('Location: channels.php'); exit;
+            try {
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare('INSERT INTO channels (channel_name, channel_url, youtube_channel_id) VALUES (:name, :url, :channel_id)');
+                $stmt->execute(['name' => $name, 'url' => $url, 'channel_id' => $channelId ?: null]);
+                $newId = (int) $pdo->lastInsertId();
+                write_audit_log($pdo, (int) $user['id'], 'channel.created', 'channel', $newId, [
+                    'channel_name' => $name,
+                    'channel_url' => $url,
+                ]);
+                $pdo->commit();
+                header('Location: channels.php'); exit;
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                $error = 'Kanal gagal disimpan.';
+            }
         }
     } elseif ($action === 'review' && ($user['role'] ?? '') === 'admin') {
         $id = (int) ($_POST['id'] ?? 0);
@@ -27,9 +40,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $notes = trim((string) ($_POST['rights_notes'] ?? ''));
         $evidence = trim((string) ($_POST['rights_evidence_url'] ?? ''));
         if ($id > 0 && in_array($status, ['pending', 'approved', 'rejected'], true) && ($status !== 'approved' || ($notes !== '' && filter_var($evidence, FILTER_VALIDATE_URL)))) {
-            $stmt = $pdo->prepare('UPDATE channels SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence, reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id');
-            $stmt->execute(['status' => $status, 'notes' => $notes ?: null, 'evidence' => $evidence ?: null, 'reviewer' => $user['id'], 'id' => $id]);
-            header('Location: channels.php'); exit;
+            try {
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare('UPDATE channels SET rights_status = :status, rights_notes = :notes, rights_evidence_url = :evidence, reviewed_by = :reviewer, reviewed_at = NOW() WHERE id = :id');
+                $stmt->execute(['status' => $status, 'notes' => $notes ?: null, 'evidence' => $evidence ?: null, 'reviewer' => $user['id'], 'id' => $id]);
+                if ($stmt->rowCount() !== 1) { throw new RuntimeException('Kanal tidak ditemukan atau tidak berubah.'); }
+                write_audit_log($pdo, (int) $user['id'], 'channel.rights_reviewed', 'channel', $id, [
+                    'rights_status' => $status,
+                    'evidence_url' => $evidence ?: null,
+                ]);
+                $pdo->commit();
+                header('Location: channels.php'); exit;
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                $error = 'Pemeriksaan hak kanal gagal disimpan.';
+            }
         }
         $error = 'Persetujuan memerlukan catatan pemeriksaan dan URL bukti yang valid.';
     }
