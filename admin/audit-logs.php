@@ -16,9 +16,10 @@ function esc(string $value): string
 $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
 $page = is_int($page) && $page > 0 ? $page : 1;
 $perPage = 50;
-$offset = ($page - 1) * $perPage;
-
 $total = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn();
+$maxPage = max(1, (int) ceil($total / $perPage));
+$page = min($page, $maxPage);
+$offset = ($page - 1) * $perPage;
 $stmt = $pdo->prepare(
     'SELECT a.id, a.action, a.entity_type, a.entity_id, a.details, a.ip_address,
             a.created_at, u.name AS user_name, u.email AS user_email
