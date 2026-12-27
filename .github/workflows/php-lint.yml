@@ -73,5 +73,7 @@ jobs:
         run: |
           php -r '$pdo = new PDO("mysql:host=127.0.0.1;dbname=zvl_test;charset=utf8mb4", "root", "root", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); foreach (["database/schema.sql", "database/migrations/0002_auth_security.sql"] as $file) { $sql = file_get_contents($file); foreach (array_filter(array_map("trim", explode(";", $sql))) as $statement) { $pdo->exec($statement); } }'
 
-      - name: Run authentication and audit integration tests
-        run: php tests/integration-auth-audit.php
+      - name: Run authentication, audit, and video publication tests
+        run: |
+          php tests/integration-auth-audit.php
+          php tests/integration-video-publication.php
