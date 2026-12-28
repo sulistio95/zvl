@@ -228,6 +228,33 @@ try {
         'metadata-only edits preserve existing rights approval and publication'
     );
 
+    // Changing only the channel association must not be treated as a new video source.
+    $secondChannelSlug = 'video-ci-channel-second-' . bin2hex(random_bytes(4));
+    $pdo->prepare('INSERT INTO channels (channel_name, channel_url) VALUES (:name, :url)')
+        ->execute(['name' => 'Video CI Second Channel', 'url' => 'https://www.youtube.com/@' . $secondChannelSlug]);
+    $secondChannelId = (int) $pdo->lastInsertId();
+    $seedApproval->execute(['reviewer' => $userId, 'id' => $approvedVideoId]);
+    $current = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    $sourceChanged = update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+        'channel_id' => $secondChannelId,
+        'title' => $current['title'],
+        'slug' => $current['slug'],
+        'description' => $current['description'],
+        'youtube_url' => $current['youtube_url'],
+        'youtube_video_id' => $current['youtube_video_id'],
+    ]);
+    $afterChannelChange = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    video_check(
+        !$sourceChanged
+        && (int) $afterChannelChange['channel_id'] === $secondChannelId
+        && $afterChannelChange['rights_status'] === 'approved'
+        && $afterChannelChange['publication_status'] === 'published'
+        && $afterChannelChange['rights_evidence_url'] === 'https://example.test/permission'
+        && (int) $afterChannelChange['embed_available'] === 1
+        && $afterChannelChange['embed_checked_at'] !== null,
+        'changing only the channel association preserves video rights, publication, and embed review'
+    );
+
     // Simulate another editor changing the source after this form loaded.
     // The stale form still submits NewVideoID1, so the service must compare it
     // with the locked database row rather than the stale page snapshot.
@@ -257,6 +284,9 @@ try {
 
     echo "Completed {$checks} video publication checks.\n";
 } finally {
+    if (isset($secondChannelId)) {
+        $pdo->prepare('DELETE FROM channels WHERE id = :id')->execute(['id' => $secondChannelId]);
+    }
     if (isset($channelId)) {
         $pdo->prepare('DELETE FROM channels WHERE id = :id')->execute(['id' => $channelId]);
     }
