@@ -4,6 +4,29 @@ declare(strict_types=1);
 require_once __DIR__ . '/audit.php';
 
 /**
+ * Normalize an optional channel reference and reject IDs that do not exist.
+ */
+function validated_video_channel_id(PDO $pdo, mixed $value): ?int
+{
+    if ($value === null || $value === '' || $value === 0 || $value === '0') {
+        return null;
+    }
+
+    $channelId = filter_var($value, FILTER_VALIDATE_INT);
+    if ($channelId === false || $channelId < 1) {
+        throw new InvalidArgumentException('Kanal tidak valid.');
+    }
+
+    $stmt = $pdo->prepare('SELECT id FROM channels WHERE id = :id');
+    $stmt->execute(['id' => $channelId]);
+    if (!$stmt->fetchColumn()) {
+        throw new InvalidArgumentException('Kanal tidak ditemukan.');
+    }
+
+    return $channelId;
+}
+
+/**
  * Update video metadata and revoke rights/publication approval when the
  * underlying YouTube video changes. The audit record is part of the transaction.
  */
@@ -15,7 +38,7 @@ function update_video_metadata(PDO $pdo, int $userId, int $videoId, array $curre
     }
 
     $params = [
-        'channel_id' => !empty($data['channel_id']) ? (int) $data['channel_id'] : null,
+        'channel_id' => validated_video_channel_id($pdo, $data['channel_id'] ?? null),
         'title' => (string) ($data['title'] ?? ''),
         'slug' => (string) ($data['slug'] ?? ''),
         'description' => ($data['description'] ?? '') !== '' ? (string) $data['description'] : null,

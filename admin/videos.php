@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim((string) ($_POST['title'] ?? ''));
         $url = trim((string) ($_POST['youtube_url'] ?? ''));
         $slug = strtolower(trim((string) ($_POST['slug'] ?? '')));
-        $channelId = (int) ($_POST['channel_id'] ?? 0);
+        $channelIdInput = $_POST['channel_id'] ?? '0';
         $videoId = youtube_video_id_from_url($url);
         $categoryIds = submitted_category_ids($pdo, $_POST['category_ids'] ?? []);
 
@@ -71,13 +71,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Pilihan kategori tidak valid atau sudah tidak aktif. Muat ulang halaman dan coba lagi.';
         } else {
             try {
+                $channelId = validated_video_channel_id($pdo, $channelIdInput);
                 $pdo->beginTransaction();
                 $stmt = $pdo->prepare(
                     "INSERT INTO videos (channel_id, title, slug, youtube_video_id, youtube_url, publication_status, rights_status)
                      VALUES (:channel_id, :title, :slug, :video_id, :url, 'draft', 'unreviewed')"
                 );
                 $stmt->execute([
-                    'channel_id' => $channelId > 0 ? $channelId : null,
+                    'channel_id' => $channelId,
                     'title' => $title,
                     'slug' => $slug,
                     'video_id' => $videoId,

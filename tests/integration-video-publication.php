@@ -121,7 +121,39 @@ try {
     video_check((int) $audit->fetchColumn() === 1, 'video category update audit entry is persisted');
 
 
+    $channelSlug = 'video-ci-channel-' . bin2hex(random_bytes(4));
+    $pdo->prepare('INSERT INTO channels (channel_name, channel_url) VALUES (:name, :url)')
+        ->execute(['name' => 'Video CI Channel', 'url' => 'https://www.youtube.com/@' . $channelSlug]);
+    $channelId = (int) $pdo->lastInsertId();
     $approvedVideoId = $videoIds['published-approved'];
+    $current = $pdo->query('SELECT * FROM videos WHERE id = ' . $approvedVideoId)->fetch();
+    update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+        'channel_id' => $channelId,
+        'title' => $current['title'],
+        'slug' => $current['slug'],
+        'description' => $current['description'],
+        'youtube_url' => $current['youtube_url'],
+        'youtube_video_id' => $current['youtube_video_id'],
+    ]);
+    $channelCheck = $pdo->prepare('SELECT channel_id FROM videos WHERE id = :id');
+    $channelCheck->execute(['id' => $approvedVideoId]);
+    video_check((int) $channelCheck->fetchColumn() === $channelId, 'video metadata accepts an existing channel reference');
+    try {
+        update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+            'channel_id' => 999999999,
+            'title' => 'Invalid channel must not save',
+            'slug' => $current['slug'],
+            'description' => $current['description'],
+            'youtube_url' => $current['youtube_url'],
+            'youtube_video_id' => $current['youtube_video_id'],
+        ]);
+        throw new RuntimeException('Invalid channel ID was accepted.');
+    } catch (InvalidArgumentException $exception) {
+        video_check($exception->getMessage() === 'Kanal tidak ditemukan.', 'video metadata rejects a channel ID that does not exist');
+    }
+    $channelCheck->execute(['id' => $approvedVideoId]);
+    video_check((int) $channelCheck->fetchColumn() === $channelId, 'invalid channel reference leaves the saved video association unchanged');
+
     $seedApproval = $pdo->prepare(
         "UPDATE videos
          SET rights_status = 'approved', rights_notes = 'Reviewed rights evidence',
