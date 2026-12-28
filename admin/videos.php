@@ -196,9 +196,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $error = 'Pemeriksaan hak gagal disimpan.';
             }
+        } else {
+            $error = 'Status pemeriksaan tidak valid; persetujuan memerlukan catatan dan URL bukti HTTPS yang valid.';
         }
-
-        $error = 'Persetujuan hak publikasi membutuhkan catatan dan URL bukti HTTPS yang valid.';
     } elseif ($action === 'publish' && ($user['role'] ?? '') === 'admin') {
         $id = (int) ($_POST['id'] ?? 0);
         try {
