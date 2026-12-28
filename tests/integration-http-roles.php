@@ -204,6 +204,22 @@ try {
         're-approval does not republish a video without a new explicit publish action'
     );
 
+    $invalidReview = http_request($base . '/admin/videos.php', $adminCookie, [
+        'csrf_token' => $adminCsrf,
+        'action' => 'review',
+        'id' => (string) $videoId,
+        'rights_status' => 'invalid-status',
+        'rights_notes' => 'Invalid status regression test',
+        'rights_evidence_url' => 'https://example.test/permission',
+    ]);
+    $status->execute(['id' => $videoId]);
+    http_role_check(
+        $status->fetchColumn() === 'approved'
+        && str_contains($invalidReview['body'], 'Status pemeriksaan tidak valid')
+        && !str_contains($invalidReview['body'], 'Persetujuan hak publikasi membutuhkan'),
+        'invalid video rights status preserves the specific validation error without changing approval'
+    );
+
     echo "Completed {$checks} HTTP role checks.\n";
 } finally {
     proc_terminate($process);
