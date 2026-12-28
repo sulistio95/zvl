@@ -3,6 +3,7 @@ name: PHP checks
 on:
   push:
     branches:
+      - main
       - feature/content-management-foundation
   pull_request:
     branches:
@@ -67,7 +68,7 @@ jobs:
 
       - name: Configure test database
         run: |
-          php -r 'file_put_contents("config/database.php", "<?php return [\"host\" => \"127.0.0.1\", \"port\" => 3306, \"database\" => \"zvl_test\", \"username\" => \"root\", \"password\" => \"root\", \"charset\" => \"utf8mb4\"];");'
+          php -r 'file_put_contents("config/database.php", "<?php return [\\"host\\" => \\"127.0.0.1\\", \\"port\\" => 3306, \\"database\\" => \\"zvl_test\\", \\"username\\" => \\"root\\", \\"password\\" => \\"root\\", \\"charset\\" => \\"utf8mb4\\"];");'
 
       - name: Run YouTube URL validation tests
         run: php tests/youtube-url-validation.php
