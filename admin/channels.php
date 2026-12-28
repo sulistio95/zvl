@@ -14,13 +14,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = trim((string) ($_POST['channel_name'] ?? ''));
         $url = trim((string) ($_POST['channel_url'] ?? ''));
         $channelId = trim((string) ($_POST['youtube_channel_id'] ?? ''));
-        if ($name === '' || !is_valid_youtube_channel_url($url)) {
-            $error = 'Masukkan nama dan URL kanal YouTube yang valid.';
+        $urlChannelId = youtube_channel_id_from_url($url);
+        if (
+            $name === ''
+            || strlen($name) > 190
+            || !is_valid_youtube_channel_url($url)
+            || ($channelId !== '' && !is_valid_youtube_channel_id($channelId))
+            || ($urlChannelId !== null && $channelId !== '' && $channelId !== $urlChannelId)
+        ) {
+            $error = 'Masukkan nama, URL kanal, dan YouTube Channel ID (jika diisi) yang valid serta saling sesuai.';
         } else {
             try {
+                $channelId = $urlChannelId ?? ($channelId !== '' ? $channelId : null);
                 $pdo->beginTransaction();
                 $stmt = $pdo->prepare('INSERT INTO channels (channel_name, channel_url, youtube_channel_id) VALUES (:name, :url, :channel_id)');
-                $stmt->execute(['name' => $name, 'url' => $url, 'channel_id' => $channelId ?: null]);
+                $stmt->execute(['name' => $name, 'url' => $url, 'channel_id' => $channelId]);
                 $newId = (int) $pdo->lastInsertId();
                 write_audit_log($pdo, (int) $user['id'], 'channel.created', 'channel', $newId, [
                     'channel_name' => $name,
