@@ -81,6 +81,31 @@ function is_valid_youtube_channel_url(string $url): bool
 }
 
 /**
+ * Validate the canonical 24-character YouTube channel ID format.
+ */
+function is_valid_youtube_channel_id(string $channelId): bool
+{
+    return preg_match('/^UC[A-Za-z0-9_-]{22}$/', $channelId) === 1;
+}
+
+/**
+ * Extract a channel ID only from a canonical /channel/ URL.
+ */
+function youtube_channel_id_from_url(string $url): ?string
+{
+    if (!is_valid_youtube_channel_url($url)) {
+        return null;
+    }
+
+    $path = (string) (parse_url($url, PHP_URL_PATH) ?? '');
+    if (preg_match('~^/channel/(UC[A-Za-z0-9_-]{22})/?$~', $path, $match) !== 1) {
+        return null;
+    }
+
+    return $match[1];
+}
+
+/**
  * Validate an absolute HTTPS URL for rights evidence.
  */
 function is_valid_https_evidence_url(string $url): bool
