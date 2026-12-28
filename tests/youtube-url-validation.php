@@ -100,7 +100,7 @@ foreach ($invalidChannels as $url) {
 
 $validChannelIds = [
     'UC1234567890123456789012',
-    'UCabcdefghijABCDEFGHIJ_12',
+    'UCabcdefghijABCDEFGHIJ_1',
 ];
 $invalidChannelIds = [
     '',
