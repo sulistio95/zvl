@@ -67,8 +67,19 @@ jobs:
           coverage: none
 
       - name: Configure test database
+        shell: bash
         run: |
-          php -r 'file_put_contents("config/database.php", "<?php return [\\"host\\" => \\"127.0.0.1\\", \\"port\\" => 3306, \\"database\\" => \\"zvl_test\\", \\"username\\" => \\"root\\", \\"password\\" => \\"root\\", \\"charset\\" => \\"utf8mb4\\"];");'
+          cat > config/database.php <<'PHP_CONFIG'
+          <?php
+          return [
+              'host' => '127.0.0.1',
+              'port' => 3306,
+              'database' => 'zvl_test',
+              'username' => 'root',
+              'password' => 'root',
+              'charset' => 'utf8mb4',
+          ];
+          PHP_CONFIG
 
       - name: Run YouTube URL validation tests
         run: php tests/youtube-url-validation.php
