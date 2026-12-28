@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/auth.php';
 require_once dirname(__DIR__) . '/app/audit.php';
+require_once dirname(__DIR__) . '/app/video_management.php';
 require_once dirname(__DIR__) . '/app/helpers.php';
 $user = require_role(['admin', 'editor']);
 if (!$pdo instanceof PDO) {
