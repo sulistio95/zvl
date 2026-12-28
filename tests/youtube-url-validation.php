@@ -98,4 +98,37 @@ foreach ($invalidChannels as $url) {
     }
 }
 
+$validChannelIds = [
+    'UC1234567890123456789012',
+    'UCabcdefghijABCDEFGHIJ_12',
+];
+$invalidChannelIds = [
+    '',
+    '123456789012345678901234',
+    'UC123',
+    'UC12345678901234567890123',
+    'UC123456789012345678901!',
+];
+foreach ($validChannelIds as $channelId) {
+    if (!is_valid_youtube_channel_id($channelId)) {
+        fwrite(STDERR, "Unexpectedly rejected channel ID: {$channelId}" . PHP_EOL);
+        exit(1);
+    }
+}
+foreach ($invalidChannelIds as $channelId) {
+    if (is_valid_youtube_channel_id($channelId)) {
+        fwrite(STDERR, "Unexpectedly accepted channel ID: {$channelId}" . PHP_EOL);
+        exit(1);
+    }
+}
+$channelUrl = 'https://www.youtube.com/channel/UC1234567890123456789012';
+if (youtube_channel_id_from_url($channelUrl) !== 'UC1234567890123456789012') {
+    fwrite(STDERR, 'Failed to extract channel ID from canonical channel URL.' . PHP_EOL);
+    exit(1);
+}
+if (youtube_channel_id_from_url('https://www.youtube.com/@example_channel') !== null) {
+    fwrite(STDERR, 'Unexpectedly extracted an ID from a handle URL.' . PHP_EOL);
+    exit(1);
+}
+
 echo 'YouTube URL, channel URL, and rights-evidence validation tests passed (' . count($valid) . ' valid video URLs, ' . count($invalid) . ' invalid video URLs, ' . count($validEvidence) . ' valid evidence URLs, ' . count($invalidEvidence) . ' invalid evidence URLs).' . PHP_EOL;
