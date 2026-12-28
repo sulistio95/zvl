@@ -153,6 +153,19 @@ try {
     }
     $channelCheck->execute(['id' => $approvedVideoId]);
     video_check((int) $channelCheck->fetchColumn() === $channelId, 'invalid channel reference leaves the saved video association unchanged');
+    try {
+        update_video_metadata($pdo, $userId, $approvedVideoId, $current, [
+            'channel_id' => 'not-a-number',
+            'title' => 'Malformed channel must not save',
+            'slug' => $current['slug'],
+            'description' => $current['description'],
+            'youtube_url' => $current['youtube_url'],
+            'youtube_video_id' => $current['youtube_video_id'],
+        ]);
+        throw new RuntimeException('Malformed channel ID was accepted.');
+    } catch (InvalidArgumentException $exception) {
+        video_check($exception->getMessage() === 'Kanal tidak valid.', 'video metadata rejects a non-numeric channel ID');
+    }
 
     $seedApproval = $pdo->prepare(
         "UPDATE videos

@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $slug = strtolower(trim((string) ($_POST['slug'] ?? '')));
     $description = trim((string) ($_POST['description'] ?? ''));
     $url = trim((string) ($_POST['youtube_url'] ?? ''));
-    $channelId = (int) ($_POST['channel_id'] ?? 0);
+    $channelIdInput = $_POST['channel_id'] ?? '0';
     $newVideoId = youtube_video_id_from_url($url);
 
     if (
@@ -61,16 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Periksa kembali judul, slug, deskripsi, dan URL YouTube.';
     } else {
         try {
-            if ($channelId > 0) {
-                $channelCheck = $pdo->prepare('SELECT id FROM channels WHERE id = :id');
-                $channelCheck->execute(['id' => $channelId]);
-                if (!$channelCheck->fetchColumn()) {
-                    throw new InvalidArgumentException('Kanal tidak valid.');
-                }
-            }
-
             $sourceChanged = update_video_metadata($pdo, (int) $user['id'], $id, $video, [
-                'channel_id' => $channelId,
+                'channel_id' => $channelIdInput,
                 'title' => $title,
                 'slug' => $slug,
                 'description' => $description,
@@ -93,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    $video['channel_id'] = $channelId ?: null;
+    $video['channel_id'] = $channelIdInput === '0' ? null : $channelIdInput;
     $video['title'] = $title;
     $video['slug'] = $slug;
     $video['description'] = $description;
