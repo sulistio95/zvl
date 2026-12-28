@@ -244,6 +244,9 @@ try {
 
     echo "Completed {$checks} video publication checks.\n";
 } finally {
+    if (isset($channelId)) {
+        $pdo->prepare('DELETE FROM channels WHERE id = :id')->execute(['id' => $channelId]);
+    }
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
