@@ -140,13 +140,8 @@ $users = $pdo->query(
     'SELECT id, name, email, role, is_active, created_at FROM users ORDER BY role, name'
 )->fetchAll();
 ?><?php $user = $admin; $pageTitle = 'Kelola akun'; $activeMenu = 'users'; require __DIR__ . '/_header.php'; ?>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kelola Akun - ZVL</title>
-</head>
-<body>
+
+
 <section class="legacy-admin-content">
     <h1>Kelola akun</h1>
     <p><a href="index.php">Dashboard</a> · <a href="audit-logs.php">Log aktivitas</a></p>
