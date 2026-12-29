@@ -62,6 +62,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk Admin - ZVL</title>
+<style>
+.password-field { display: grid; gap: 6px; }
+.password-input-wrap { display: flex; align-items: center; gap: 8px; }
+.password-input-wrap input { flex: 1; min-width: 0; }
+.password-toggle { cursor: pointer; }
+</style>
 </head>
 <body>
 <main>
@@ -70,9 +76,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <form method="post" action="login.php">
 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
 <label>Email <input type="email" name="email" autocomplete="username" required maxlength="190"></label>
-<label>Kata sandi <input type="password" name="password" autocomplete="current-password" required></label>
+<div class="password-field">
+<label for="admin-password">Kata sandi</label>
+<div class="password-input-wrap">
+<input id="admin-password" type="password" name="password" autocomplete="current-password" required>
+<button class="password-toggle" id="toggle-password" type="button" aria-controls="admin-password" aria-pressed="false" aria-label="Lihat kata sandi">Lihat</button>
+</div>
+</div>
 <button type="submit">Masuk</button>
 </form>
 </main>
+<script>
+(() => {
+    const passwordInput = document.getElementById('admin-password');
+    const toggleButton = document.getElementById('toggle-password');
+
+    if (!passwordInput || !toggleButton) {
+        return;
+    }
+
+    toggleButton.addEventListener('click', () => {
+        const showPassword = passwordInput.type === 'password';
+        passwordInput.type = showPassword ? 'text' : 'password';
+        toggleButton.textContent = showPassword ? 'Sembunyikan' : 'Lihat';
+        toggleButton.setAttribute('aria-pressed', String(showPassword));
+        toggleButton.setAttribute(
+            'aria-label',
+            showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+        );
+    });
+})();
+</script>
 </body>
 </html>
