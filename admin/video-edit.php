@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $channels = $pdo->query('SELECT id, channel_name FROM channels ORDER BY channel_name')->fetchAll();
-?><!doctype html>
+?><?php $pageTitle = 'Edit video'; $activeMenu = 'videos'; require __DIR__ . '/_header.php'; ?>
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -134,5 +134,4 @@ $channels = $pdo->query('SELECT id, channel_name FROM channels ORDER BY channel_
         <button type="submit">Simpan perubahan</button>
     </form>
 </main>
-</body>
-</html>
+<?php require __DIR__ . '/_footer.php'; ?>
