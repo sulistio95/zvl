@@ -1,133 +1,83 @@
 <?php
 declare(strict_types=1);
-
 require_once __DIR__ . '/app/bootstrap.php';
 require_once __DIR__ . '/app/helpers.php';
 
 $name = app_name($appConfig);
+$copy = [
+ 'site_name' => $name,
+ 'home_eyebrow' => 'SIARAN LANGSUNG',
+ 'home_heading' => 'Saksikan siaran pilihan',
+ 'home_description' => 'Streaming TV dan video pilihan dalam satu tempat.',
+ 'tv_section_title' => 'Pilih kanal siaran',
+ 'video_section_title' => 'Video pilihan',
+ 'footer_text' => $name . ' · Tayangan resmi dan konten pilihan.'
+];
+$channels = [];
 $videos = [];
-$categories = [];
-$error = null;
-$query = trim((string) ($_GET['q'] ?? ''));
-$categorySlug = trim((string) ($_GET['category'] ?? ''));
-$page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
-$page = $page !== false && $page > 0 ? min($page, 100000) : 1;
-$perPage = 12;
-
 if ($pdo instanceof PDO) {
-    $categories = $pdo->query('SELECT name, slug FROM categories WHERE is_active = 1 ORDER BY name')->fetchAll();
-
-    $where = ["v.publication_status = 'published'", "v.rights_status = 'approved'"];
-    $params = [];
-    if ($query !== '') {
-        $where[] = '(v.title LIKE :search_title OR v.description LIKE :search_description)';
-        $params['search_title'] = '%' . $query . '%';
-        $params['search_description'] = '%' . $query . '%';
-    }
-    if ($categorySlug !== '') {
-        $where[] = 'EXISTS (
-            SELECT 1 FROM video_categories vc
-            INNER JOIN categories c ON c.id = vc.category_id
-            WHERE vc.video_id = v.id AND c.slug = :category_slug AND c.is_active = 1
-        )';
-        $params['category_slug'] = $categorySlug;
-    }
-
-    $whereSql = implode(' AND ', $where);
-    $count = $pdo->prepare("SELECT COUNT(*) FROM videos v WHERE {$whereSql}");
-    $count->execute($params);
-    $total = (int) $count->fetchColumn();
-    $pages = max(1, (int) ceil($total / $perPage));
-    $page = min($page, $pages);
-    $offset = ($page - 1) * $perPage;
-
-    $stmt = $pdo->prepare(
-        "SELECT v.title, v.slug, v.description, v.youtube_video_id, v.published_at,
-                c.channel_name
-         FROM videos v
-         LEFT JOIN channels c ON c.id = v.channel_id
-         WHERE {$whereSql}
-         ORDER BY v.published_at DESC, v.id DESC
-         LIMIT {$perPage} OFFSET {$offset}"
-    );
-    $stmt->execute($params);
-    $videos = $stmt->fetchAll();
-} else {
-    $total = 0;
-    $pages = 1;
-    $error = 'Katalog belum tersedia karena basis data belum dikonfigurasi.';
+ try {
+  $stmt=$pdo->query("SELECT setting_key,setting_value FROM settings");
+  foreach($stmt->fetchAll() as $setting) {
+   if(array_key_exists($setting['setting_key'],$copy)) $copy[$setting['setting_key']]=(string)$setting['setting_value'];
+  }
+ } catch(Throwable $e) {}
+ try {
+  $channels=$pdo->query('SELECT id,channel_name,stream_url,description FROM tv_channels WHERE is_active=1 ORDER BY sort_order ASC,id ASC')->fetchAll();
+ } catch(Throwable $e) { $channels=[]; }
+ try {
+  $videos=$pdo->query("SELECT v.title,v.slug,v.description,v.youtube_video_id,c.channel_name
+   FROM videos v LEFT JOIN channels c ON c.id=v.channel_id
+   WHERE v.publication_status='published' AND v.rights_status='approved'
+   ORDER BY v.published_at DESC,v.id DESC LIMIT 15")->fetchAll();
+ } catch(Throwable $e) { $videos=[]; }
 }
-
-$selectedCategory = null;
-foreach ($categories as $category) {
-    if ($category['slug'] === $categorySlug) {
-        $selectedCategory = $category;
-        break;
-    }
-}
+$activeChannel=$channels[0]??null;
 ?><!doctype html>
 <html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Temukan video pilihan yang telah melalui pemeriksaan hak publikasi dan ditayangkan melalui embed resmi YouTube.">
-    <title><?= h($selectedCategory['name'] ?? ($query !== '' ? 'Hasil pencarian' : 'Beranda')) ?> - <?= h($name) ?></title>
-    <link rel="stylesheet" href="assets/site.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="<?=h($copy['home_description'])?>">
+<title><?=h($copy['site_name'])?> - <?=h($copy['home_heading'])?></title>
+<link rel="stylesheet" href="assets/site.css">
 </head>
-<body>
-<header class="site-header">
-    <a class="brand" href="index.php"><?= h($name) ?></a>
-    <form class="search-form" method="get" action="index.php">
-        <?php if ($categorySlug !== ''): ?><input type="hidden" name="category" value="<?= h($categorySlug) ?>"><?php endif; ?>
-        <label class="sr-only" for="search">Cari video</label>
-        <input id="search" type="search" name="q" value="<?= h($query) ?>" placeholder="Cari video...">
-        <button type="submit">Cari</button>
-    </form>
-</header>
-<main class="container">
-    <section class="intro">
-        <p class="eyebrow">Katalog video</p>
-        <h1><?= h($selectedCategory['name'] ?? ($query !== '' ? 'Hasil pencarian' : 'Jelajahi video')) ?></h1>
-        <p>Video yang tampil di katalog ini telah melewati pemeriksaan internal hak publikasi. Pemutaran menggunakan pemutar embed resmi YouTube.</p>
-    </section>
-
-    <nav class="category-nav" aria-label="Kategori">
-        <a class="<?= $categorySlug === '' ? 'active' : '' ?>" href="index.php">Semua</a>
-        <?php foreach ($categories as $category): ?>
-            <a class="<?= $categorySlug === $category['slug'] ? 'active' : '' ?>" href="category.php?slug=<?= rawurlencode($category['slug']) ?>"><?= h($category['name']) ?></a>
-        <?php endforeach; ?>
-    </nav>
-
-    <?php if ($error !== null): ?>
-        <p class="notice" role="status"><?= h($error) ?></p>
-    <?php elseif ($videos === []): ?>
-        <p class="empty-state">Belum ada video yang cocok dengan pencarian ini.</p>
-    <?php else: ?>
-        <p class="result-count"><?= number_format($total, 0, ',', '.') ?> video</p>
-        <section class="video-grid" aria-label="Daftar video">
-            <?php foreach ($videos as $video): ?>
-                <article class="video-card">
-                    <a class="video-thumb" href="watch.php?slug=<?= rawurlencode($video['slug']) ?>" aria-label="Tonton <?= h($video['title']) ?>">
-                        <span class="thumb-label">YOUTUBE <span>VIDEO</span></span>
-                        <span class="play-mark" aria-hidden="true">▶</span>
-                    </a>
-                    <div class="video-card-body">
-                        <h2><a href="watch.php?slug=<?= rawurlencode($video['slug']) ?>"><?= h($video['title']) ?></a></h2>
-                        <p class="muted"><?= h($video['channel_name'] ?? 'Kanal tidak dicantumkan') ?></p>
-                        <?php if (!empty($video['description'])): ?><p class="description"><?= h($video['description']) ?></p><?php endif; ?>
-                    </div>
-                </article>
-            <?php endforeach; ?>
-        </section>
-        <?php if ($pages > 1): ?>
-            <nav class="pagination" aria-label="Halaman katalog">
-                <?php if ($page > 1): ?><a href="?<?= http_build_query(['q' => $query, 'category' => $categorySlug, 'page' => $page - 1]) ?>">← Sebelumnya</a><?php endif; ?>
-                <span>Halaman <?= $page ?> dari <?= $pages ?></span>
-                <?php if ($page < $pages): ?><a href="?<?= http_build_query(['q' => $query, 'category' => $categorySlug, 'page' => $page + 1]) ?>">Berikutnya →</a><?php endif; ?>
-            </nav>
-        <?php endif; ?>
-    <?php endif; ?>
+<body class="tv-home">
+<header class="site-header tv-header"><a class="brand" href="index.php"><?=h($copy['site_name'])?></a><span class="header-live"><i></i> LIVE TV</span></header>
+<main class="tv-container">
+<section class="tv-intro"><p class="eyebrow"><?=h($copy['home_eyebrow'])?></p><h1><?=h($copy['home_heading'])?></h1><p><?=h($copy['home_description'])?></p></section>
+<section class="live-section" aria-label="Pemutar siaran langsung">
+<div class="live-player-heading"><div><span class="live-indicator"><i></i> SEDANG TAYANG</span><h2 id="current-channel"><?=h($activeChannel['channel_name']??'Siaran TV')?></h2></div></div>
+<div class="live-player">
+<?php if($activeChannel):?>
+<iframe id="tv-player" src="<?=h($activeChannel['stream_url'])?>" title="<?=h($activeChannel['channel_name'])?>" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<?php else:?>
+<div class="player-empty"><span>▣</span><strong>Belum ada siaran aktif</strong><p>Kanal TV akan tampil di sini setelah ditambahkan melalui panel admin.</p></div>
+<?php endif;?>
+</div>
+</section>
+<section class="channel-section"><div class="section-heading"><h2><?=h($copy['tv_section_title'])?></h2><span>Geser untuk melihat kanal lainnya</span></div>
+<?php if($channels!==[]):?><div class="channel-strip" aria-label="Daftar kanal TV">
+<?php foreach($channels as $i=>$channel):?><button type="button" class="channel-tile <?=$i===0?'selected':''?>" data-stream="<?=h($channel['stream_url'])?>" data-name="<?=h($channel['channel_name'])?>" aria-pressed="<?=$i===0?'true':'false'?>"><span class="channel-icon">▶</span><span class="channel-name"><?=h($channel['channel_name'])?></span><?php if(!empty($channel['description'])):?><small><?=h($channel['description'])?></small><?php endif;?></button><?php endforeach;?>
+</div><?php else:?><p class="empty-state channel-empty">Belum ada kanal TV yang diaktifkan.</p><?php endif;?>
+</section>
+<section class="video-section"><div class="section-heading"><h2><?=h($copy['video_section_title'])?></h2><span><?=count($videos)?> video terbaru</span></div>
+<?php if($videos!==[]):?><div class="video-grid tv-video-grid">
+<?php foreach($videos as $video):?><article class="video-card tv-video-card"><a class="tv-video-thumb" href="watch.php?slug=<?=rawurlencode($video['slug'])?>" aria-label="Tonton <?=h($video['title'])?>"><img src="https://i.ytimg.com/vi/<?=h($video['youtube_video_id'])?>/mqdefault.jpg" alt="" loading="lazy"><span class="play-mark" aria-hidden="true">▶</span></a><div class="video-card-body"><h2><a href="watch.php?slug=<?=rawurlencode($video['slug'])?>"><?=h($video['title'])?></a></h2><p class="muted"><?=h($video['channel_name']??'YouTube')?></p></div></article><?php endforeach;?>
+</div><?php else:?><p class="empty-state">Belum ada video yang diterbitkan.</p><?php endif;?>
+</section>
 </main>
-<footer class="site-footer"><p><?= h($name) ?> · Video diputar melalui YouTube.</p></footer>
-</body>
-</html>
+<footer class="site-footer"><p><?=h($copy['footer_text'])?></p></footer>
+<script>
+document.querySelectorAll('.channel-tile').forEach(function(button){
+ button.addEventListener('click',function(){
+  var player=document.getElementById('tv-player');
+  if(!player)return;
+  player.src=button.dataset.stream;
+  player.title=button.dataset.name;
+  document.getElementById('current-channel').textContent=button.dataset.name;
+  document.querySelectorAll('.channel-tile').forEach(function(item){item.classList.remove('selected');item.setAttribute('aria-pressed','false');});
+  button.classList.add('selected');button.setAttribute('aria-pressed','true');
+ });
+});
+</script>
+</body></html>
