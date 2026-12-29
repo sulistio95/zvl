@@ -11,7 +11,12 @@ $copy = [
  'home_description' => 'Streaming TV dan video pilihan dalam satu tempat.',
  'tv_section_title' => 'Pilih kanal siaran',
  'video_section_title' => 'Video pilihan',
- 'footer_text' => $name . ' · Tayangan resmi dan konten pilihan.'
+ 'footer_text' => $name . ' · Tayangan resmi dan konten pilihan.',
+ 'home_live_badge' => 'LIVE TV', 'home_live_status' => 'SEDANG TAYANG',
+ 'home_channel_hint' => 'Geser untuk melihat kanal lainnya',
+ 'home_no_channels_title' => 'Belum ada siaran aktif',
+ 'home_no_channels_description' => 'Kanal TV akan tampil di sini setelah ditambahkan melalui panel admin.',
+ 'home_no_videos_text' => 'Belum ada video yang diterbitkan.', 'home_video_count_suffix' => 'video terbaru'
 ];
 $channels = [];
 $videos = [];
@@ -42,28 +47,28 @@ $activeChannel=$channels[0]??null;
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body class="tv-home">
-<header class="site-header tv-header"><a class="brand" href="index.php"><?=h($copy['site_name'])?></a><span class="header-live"><i></i> LIVE TV</span></header>
+<header class="site-header tv-header"><a class="brand" href="index.php"><?=h($copy['site_name'])?></a><span class="header-live"><i></i> <?=h($copy['home_live_badge'])?></span></header>
 <main class="tv-container">
 <section class="tv-intro"><p class="eyebrow"><?=h($copy['home_eyebrow'])?></p><h1><?=h($copy['home_heading'])?></h1><p><?=h($copy['home_description'])?></p></section>
 <section class="live-section" aria-label="Pemutar siaran langsung">
-<div class="live-player-heading"><div><span class="live-indicator"><i></i> SEDANG TAYANG</span><h2 id="current-channel"><?=h($activeChannel['channel_name']??'Siaran TV')?></h2></div></div>
+<div class="live-player-heading"><div><span class="live-indicator"><i></i> <?=h($copy['home_live_status'])?></span><h2 id="current-channel"><?=h($activeChannel['channel_name']??'Siaran TV')?></h2></div></div>
 <div class="live-player">
 <?php if($activeChannel):?>
 <iframe id="tv-player" src="<?=h($activeChannel['stream_url'])?>" title="<?=h($activeChannel['channel_name'])?>" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <?php else:?>
-<div class="player-empty"><span>▣</span><strong>Belum ada siaran aktif</strong><p>Kanal TV akan tampil di sini setelah ditambahkan melalui panel admin.</p></div>
+<div class="player-empty"><span>▣</span><strong> <?=h($copy['home_no_channels_title'])?></strong><p><?=h($copy['home_no_channels_description'])?></p></div>
 <?php endif;?>
 </div>
 </section>
-<section class="channel-section"><div class="section-heading"><h2><?=h($copy['tv_section_title'])?></h2><span>Geser untuk melihat kanal lainnya</span></div>
+<section class="channel-section"><div class="section-heading"><h2><?=h($copy['tv_section_title'])?></h2><span> <?=h($copy['home_channel_hint'])?></span></div>
 <?php if($channels!==[]):?><div class="channel-strip" aria-label="Daftar kanal TV">
 <?php foreach($channels as $i=>$channel):?><button type="button" class="channel-tile <?=$i===0?'selected':''?>" data-stream="<?=h($channel['stream_url'])?>" data-name="<?=h($channel['channel_name'])?>" aria-pressed="<?=$i===0?'true':'false'?>"><span class="channel-icon">▶</span><span class="channel-name"><?=h($channel['channel_name'])?></span><?php if(!empty($channel['description'])):?><small><?=h($channel['description'])?></small><?php endif;?></button><?php endforeach;?>
 </div><?php else:?><p class="empty-state channel-empty">Belum ada kanal TV yang diaktifkan.</p><?php endif;?>
 </section>
-<section class="video-section"><div class="section-heading"><h2><?=h($copy['video_section_title'])?></h2><span><?=count($videos)?> video terbaru</span></div>
+<section class="video-section"><div class="section-heading"><h2><?=h($copy['video_section_title'])?></h2><span><?=count($videos)?> <?=h($copy['home_video_count_suffix'])?></span></div>
 <?php if($videos!==[]):?><div class="video-grid tv-video-grid">
 <?php foreach($videos as $video):?><article class="video-card tv-video-card"><a class="tv-video-thumb" href="watch.php?slug=<?=rawurlencode($video['slug'])?>" aria-label="Tonton <?=h($video['title'])?>"><img src="https://i.ytimg.com/vi/<?=h($video['youtube_video_id'])?>/mqdefault.jpg" alt="" loading="lazy"><span class="play-mark" aria-hidden="true">▶</span></a><div class="video-card-body"><h2><a href="watch.php?slug=<?=rawurlencode($video['slug'])?>"><?=h($video['title'])?></a></h2><p class="muted"><?=h($video['channel_name']??'YouTube')?></p></div></article><?php endforeach;?>
-</div><?php else:?><p class="empty-state">Belum ada video yang diterbitkan.</p><?php endif;?>
+</div><?php else:?><p class="empty-state"><?=h($copy['home_no_videos_text'])?></p><?php endif;?>
 </section>
 </main>
 <footer class="site-footer"><p><?=h($copy['footer_text'])?></p></footer>
