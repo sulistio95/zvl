@@ -250,13 +250,8 @@ foreach ($links as $link) {
     $categoryMap[(int) $link['video_id']][] = $link;
 }
 ?><?php $pageTitle = 'Video YouTube'; $activeMenu = 'videos'; require __DIR__ . '/_header.php'; ?>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Video - ZVL</title>
-</head>
-<body>
+
+
 <section class="legacy-admin-content">
     <h1>Kelola Video</h1>
     <p><a href="index.php">Dashboard</a> · <a href="categories.php">Kategori</a> · <a href="channels.php">Kanal</a></p>
