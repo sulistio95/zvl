@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS tv_channels (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    channel_name VARCHAR(190) NOT NULL,
+    stream_url VARCHAR(1000) NOT NULL,
+    description VARCHAR(500) NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_tv_channels_active_order (is_active, sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
