@@ -249,7 +249,7 @@ $links = $pdo->query(
 foreach ($links as $link) {
     $categoryMap[(int) $link['video_id']][] = $link;
 }
-?><!doctype html>
+?><?php $pageTitle = 'Video YouTube'; $activeMenu = 'videos'; require __DIR__ . '/_header.php'; ?>
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -350,5 +350,4 @@ foreach ($links as $link) {
         <hr>
     <?php endforeach; ?>
 </main>
-</body>
-</html>
+<?php require __DIR__ . '/_footer.php'; ?>
