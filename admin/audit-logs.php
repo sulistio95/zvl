@@ -41,7 +41,7 @@ $hasNext = $total > $offset + $perPage;
     <title>Log Aktivitas - ZVL</title>
 </head>
 <body>
-<main>
+<section class="legacy-admin-content">
     <h1>Log Aktivitas Admin</h1>
     <p><a href="index.php">Dashboard</a> · <a href="videos.php">Video</a></p>
     <p>Menampilkan maksimal 50 aktivitas terbaru per halaman. Total catatan: <?= $total ?>.</p>
@@ -78,5 +78,5 @@ $hasNext = $total > $offset + $perPage;
         <?php if ($page > 1 && $hasNext): ?> · <?php endif; ?>
         <?php if ($hasNext): ?><a href="?page=<?= $page + 1 ?>">Lebih lama</a><?php endif; ?>
     </nav>
-</main>
+</section>
 <?php require __DIR__ . '/_footer.php'; ?>
