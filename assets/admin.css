@@ -1,0 +1,39 @@
+/* ZVL admin workspace */
+:root{--admin-bg:#0b1220;--admin-panel:#111c2e;--admin-border:#26364d;--admin-text:#eaf0f8;--admin-muted:#9aabc1;--admin-accent:#70a5ff}
+.admin-body{margin:0;background:var(--admin-bg);color:var(--admin-text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.admin-shell{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr)}
+.admin-sidebar{position:sticky;top:0;height:100vh;padding:25px 16px;background:#0e192a;border-right:1px solid var(--admin-border);display:flex;flex-direction:column;gap:24px}
+.admin-brand{font-size:1.35rem;font-weight:850;letter-spacing:.12em;padding:0 12px;color:#fff;text-decoration:none}
+.admin-nav{display:grid;gap:6px}
+.admin-nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:var(--admin-muted);text-decoration:none;font-weight:600}
+.admin-nav a:hover,.admin-nav a.active{background:#1a2b43;color:#fff}
+.admin-nav a.active{box-shadow:inset 3px 0 var(--admin-accent)}
+.admin-sidebar-foot{margin-top:auto;color:var(--admin-muted);font-size:.85rem;padding:12px}
+.admin-main{min-width:0;padding:30px clamp(18px,4vw,54px) 60px}
+.admin-topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}
+.admin-topbar p{margin:0;color:var(--admin-muted)}
+.admin-content{max-width:1200px}
+.admin-content h1{font-size:clamp(1.7rem,3vw,2.25rem);margin:0 0 6px}
+.admin-lead{color:var(--admin-muted);margin:0 0 25px}
+.admin-card{background:var(--admin-panel);border:1px solid var(--admin-border);border-radius:15px;padding:22px;margin:0 0 20px}
+.admin-card h2{margin:0 0 16px;font-size:1.08rem}
+.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:25px 0}
+.admin-stat{padding:20px;background:var(--admin-panel);border:1px solid var(--admin-border);border-radius:14px}
+.admin-stat strong{display:block;font-size:1.8rem;line-height:1.2}
+.admin-stat span{color:var(--admin-muted);font-size:.9rem}
+.admin-form{display:grid;gap:15px}
+.admin-form label{display:grid;gap:6px;color:#cbd7e7;font-weight:600}
+.admin-form input,.admin-form textarea,.admin-form select{width:100%;min-width:0;background:#0b1423;color:var(--admin-text);border:1px solid #31435d;border-radius:9px;padding:11px 12px;font:inherit}
+.admin-form textarea{min-height:100px;resize:vertical}
+.admin-form button,.admin-button{justify-self:start;border:0;border-radius:9px;background:var(--admin-accent);color:#081326;padding:11px 18px;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}
+.admin-alert{padding:12px 15px;border-radius:9px;background:#39252b;border:1px solid #78414b;color:#ffdce0;margin:15px 0}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{width:100%;border-collapse:collapse}
+.admin-table th,.admin-table td{text-align:left;padding:12px;border-bottom:1px solid var(--admin-border);vertical-align:top}
+.admin-table th{color:var(--admin-muted);font-size:.85rem}
+.admin-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-inline form{margin:0}
+.admin-inline button{border:1px solid var(--admin-border);background:#1a2b43;color:var(--admin-text);border-radius:8px;padding:8px 11px;cursor:pointer}
+.admin-logout{border:1px solid var(--admin-border);background:transparent;color:var(--admin-muted);padding:9px 12px;border-radius:8px;cursor:pointer}
+@media(max-width:900px){.admin-shell{grid-template-columns:205px minmax(0,1fr)}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.admin-shell{display:block}.admin-sidebar{position:relative;height:auto;padding:14px;gap:12px;border-right:0;border-bottom:1px solid var(--admin-border)}.admin-brand{padding:0 5px}.admin-nav{display:flex;overflow-x:auto;padding-bottom:4px}.admin-nav a{white-space:nowrap;font-size:.88rem;padding:8px 10px}.admin-sidebar-foot{display:none}.admin-main{padding:22px 15px 40px}.admin-topbar{align-items:flex-start}.admin-card{padding:16px}}
