@@ -13,7 +13,9 @@ $defaults = [
  'home_channel_hint' => 'Geser untuk melihat kanal lainnya',
  'home_no_channels_title' => 'Belum ada siaran aktif',
  'home_no_channels_description' => 'Kanal TV akan tampil di sini setelah ditambahkan melalui panel admin.',
- 'home_no_videos_text' => 'Belum ada video yang diterbitkan.', 'home_video_count_suffix' => 'video terbaru'
+ 'home_no_videos_text' => 'Belum ada video yang diterbitkan.', 'home_video_count_suffix' => 'video terbaru',
+ 'tv_player_size' => 'large', 'home_text_alignment' => 'center',
+ 'home_section_alignment' => 'center', 'home_list_alignment' => 'center'
 ];
 $values = $defaults;
 $rows = $pdo->query('SELECT setting_key, setting_value FROM settings')->fetchAll();
@@ -26,6 +28,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
    $value=trim((string)($_POST[$key] ?? ''));
    if (strlen($value) > 1000) { $error='Salah satu teks terlalu panjang.'; break; }
    $posted[$key]=$value;
+ }
+ $allowedSettings = [
+  'tv_player_size' => ['medium','large','wide','full'],
+  'home_text_alignment' => ['left','center','right'],
+  'home_section_alignment' => ['left','center','right'],
+  'home_list_alignment' => ['left','center']
+ ];
+ foreach ($allowedSettings as $key=>$allowed) {
+  if (!in_array($posted[$key] ?? '', $allowed, true)) { $posted[$key] = $defaults[$key]; }
  }
  if ($error === '') {
   try {
@@ -49,6 +60,31 @@ require __DIR__ . '/_header.php';
 <label>Teks kecil di atas judul<input name="home_eyebrow" maxlength="160" value="<?= h($values['home_eyebrow']) ?>"></label>
 <label>Judul utama<input name="home_heading" maxlength="220" value="<?= h($values['home_heading']) ?>"></label>
 <label>Deskripsi halaman utama<textarea name="home_description" rows="3"><?= h($values['home_description']) ?></textarea></label>
+<h2>Pengaturan tampilan halaman utama</h2>
+<label>Ukuran layar TV
+<select name="tv_player_size">
+<option value="medium" <?= $values['tv_player_size']==='medium'?'selected':'' ?>>Sedang (maks. 900 px)</option>
+<option value="large" <?= $values['tv_player_size']==='large'?'selected':'' ?>>Besar (maks. 1.100 px)</option>
+<option value="wide" <?= $values['tv_player_size']==='wide'?'selected':'' ?>>Lebar (maks. 1.300 px)</option>
+<option value="full" <?= $values['tv_player_size']==='full'?'selected':'' ?>>Sangat lebar (maks. 1.600 px)</option>
+</select></label>
+<label>Perataan teks judul dan deskripsi utama
+<select name="home_text_alignment">
+<option value="left" <?= $values['home_text_alignment']==='left'?'selected':'' ?>>Kiri</option>
+<option value="center" <?= $values['home_text_alignment']==='center'?'selected':'' ?>>Tengah</option>
+<option value="right" <?= $values['home_text_alignment']==='right'?'selected':'' ?>>Kanan</option>
+</select></label>
+<label>Perataan judul bagian kanal dan video
+<select name="home_section_alignment">
+<option value="left" <?= $values['home_section_alignment']==='left'?'selected':'' ?>>Kiri</option>
+<option value="center" <?= $values['home_section_alignment']==='center'?'selected':'' ?>>Tengah</option>
+<option value="right" <?= $values['home_section_alignment']==='right'?'selected':'' ?>>Kanan</option>
+</select></label>
+<label>Perataan daftar kanal dan video
+<select name="home_list_alignment">
+<option value="left" <?= $values['home_list_alignment']==='left'?'selected':'' ?>>Mulai dari kiri</option>
+<option value="center" <?= $values['home_list_alignment']==='center'?'selected':'' ?>>Tengah</option>
+</select></label>
 <label>Judul bagian kanal TV<input name="tv_section_title" maxlength="160" value="<?= h($values['tv_section_title']) ?>"></label>
 <label>Judul bagian video<input name="video_section_title" maxlength="160" value="<?= h($values['video_section_title']) ?>"></label>
 <label>Teks footer<textarea name="footer_text" rows="2"><?= h($values['footer_text']) ?></textarea></label>
