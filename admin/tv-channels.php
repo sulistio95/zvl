@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
  if ($action==='save') {
   $name=trim((string)($_POST['channel_name']??'')); $url=trim((string)($_POST['stream_url']??'')); $desc=trim((string)($_POST['description']??''));
   $order=filter_var($_POST['sort_order']??0,FILTER_VALIDATE_INT); $active=isset($_POST['is_active'])?1:0;
-  if ($name==='' || mb_strlen($name)>190 || !valid_tv_embed_url($url) || $order===false || mb_strlen($desc)>500) $error='Periksa nama kanal, URL embed HTTPS dari penyedia yang didukung, dan urutan kanal.';
+  if ($name==='' || strlen($name)>190 || !valid_tv_embed_url($url) || $order===false || strlen($desc)>500) $error='Periksa nama kanal, URL embed HTTPS dari penyedia yang didukung, dan urutan kanal.';
   else {
    try {
     $pdo->beginTransaction();
