@@ -34,13 +34,8 @@ $stmt->execute();
 $rows = $stmt->fetchAll();
 $hasNext = $total > $offset + $perPage;
 ?><?php $pageTitle = 'Log aktivitas'; $activeMenu = 'logs'; require __DIR__ . '/_header.php'; ?>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Log Aktivitas - ZVL</title>
-</head>
-<body>
+
+
 <section class="legacy-admin-content">
     <h1>Log Aktivitas Admin</h1>
     <p><a href="index.php">Dashboard</a> · <a href="videos.php">Video</a></p>
