@@ -71,7 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $rows = $pdo->query('SELECT id, channel_name, channel_url, rights_status, rights_notes, rights_evidence_url FROM channels ORDER BY id DESC')->fetchAll();
-?><?php $pageTitle = 'Kanal YouTube'; $activeMenu = 'channels'; require __DIR__ . '/_header.php'; ?><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kanal - ZVL</title></head><body><section class="legacy-admin-content">
+?><?php $pageTitle = 'Kanal YouTube'; $activeMenu = 'channels'; require __DIR__ . '/_header.php'; ?>
+<section class="legacy-admin-content">
 <h1>Kelola Kanal YouTube</h1><p><a href="index.php">Dashboard</a> · <a href="categories.php">Kategori</a> · <a href="videos.php">Video</a></p>
 <?php if ($error): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
 <h2>Tambah kanal</h2><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="create">
