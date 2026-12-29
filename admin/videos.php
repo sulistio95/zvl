@@ -257,7 +257,7 @@ foreach ($links as $link) {
     <title>Video - ZVL</title>
 </head>
 <body>
-<main>
+<section class="legacy-admin-content">
     <h1>Kelola Video</h1>
     <p><a href="index.php">Dashboard</a> · <a href="categories.php">Kategori</a> · <a href="channels.php">Kanal</a></p>
     <p>Video baru selalu disimpan sebagai draft dan belum dapat dilihat publik.</p>
@@ -349,5 +349,5 @@ foreach ($links as $link) {
         </section>
         <hr>
     <?php endforeach; ?>
-</main>
+</section>
 <?php require __DIR__ . '/_footer.php'; ?>
