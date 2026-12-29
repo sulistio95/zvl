@@ -33,7 +33,7 @@ $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 $rows = $stmt->fetchAll();
 $hasNext = $total > $offset + $perPage;
-?><!doctype html>
+?><?php $pageTitle = 'Log aktivitas'; $activeMenu = 'logs'; require __DIR__ . '/_header.php'; ?>
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -79,5 +79,4 @@ $hasNext = $total > $offset + $perPage;
         <?php if ($hasNext): ?><a href="?page=<?= $page + 1 ?>">Lebih lama</a><?php endif; ?>
     </nav>
 </main>
-</body>
-</html>
+<?php require __DIR__ . '/_footer.php'; ?>
