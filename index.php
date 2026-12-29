@@ -16,7 +16,9 @@ $copy = [
  'home_channel_hint' => 'Geser untuk melihat kanal lainnya',
  'home_no_channels_title' => 'Belum ada siaran aktif',
  'home_no_channels_description' => 'Kanal TV akan tampil di sini setelah ditambahkan melalui panel admin.',
- 'home_no_videos_text' => 'Belum ada video yang diterbitkan.', 'home_video_count_suffix' => 'video terbaru'
+ 'home_no_videos_text' => 'Belum ada video yang diterbitkan.', 'home_video_count_suffix' => 'video terbaru',
+ 'tv_player_size' => 'large', 'home_text_alignment' => 'center',
+ 'home_section_alignment' => 'center', 'home_list_alignment' => 'center'
 ];
 $channels = [];
 $videos = [];
