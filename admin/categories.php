@@ -59,7 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $rows = $pdo->query('SELECT id, name, slug, description, is_active FROM categories ORDER BY name')->fetchAll();
-?><?php $pageTitle = 'Kategori'; $activeMenu = 'categories'; require __DIR__ . '/_header.php'; ?><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kategori - ZVL</title></head><body><section class="legacy-admin-content">
+?><?php $pageTitle = 'Kategori'; $activeMenu = 'categories'; require __DIR__ . '/_header.php'; ?>
+<section class="legacy-admin-content">
 <h1>Kelola Kategori</h1><p><a href="index.php">Dashboard</a> · <a href="channels.php">Kanal</a> · <a href="videos.php">Video</a></p>
 <?php if ($error): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
 <h2>Tambah kategori</h2><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="create">
