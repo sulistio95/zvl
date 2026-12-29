@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $rows = $pdo->query('SELECT id, channel_name, channel_url, rights_status, rights_notes, rights_evidence_url FROM channels ORDER BY id DESC')->fetchAll();
-?><?php $pageTitle = 'Kanal YouTube'; $activeMenu = 'channels'; require __DIR__ . '/_header.php'; ?><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kanal - ZVL</title></head><body><main>
+?><?php $pageTitle = 'Kanal YouTube'; $activeMenu = 'channels'; require __DIR__ . '/_header.php'; ?><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kanal - ZVL</title></head><body><section class="legacy-admin-content">
 <h1>Kelola Kanal YouTube</h1><p><a href="index.php">Dashboard</a> · <a href="categories.php">Kategori</a> · <a href="videos.php">Video</a></p>
 <?php if ($error): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
 <h2>Tambah kanal</h2><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="create">
@@ -79,4 +79,4 @@ $rows = $pdo->query('SELECT id, channel_name, channel_url, rights_status, rights
 <h2>Daftar kanal</h2>
 <?php foreach ($rows as $row): ?><section><h3><?= esc($row['channel_name']) ?></h3><p><a href="<?= esc($row['channel_url']) ?>" rel="noopener noreferrer" target="_blank"><?= esc($row['channel_url']) ?></a></p><p>Status hak: <?= esc($row['rights_status']) ?></p>
 <?php if (($user['role'] ?? '') === 'admin'): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="review"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><label>Status <select name="rights_status"><option value="pending">Menunggu</option><option value="approved">Disetujui</option><option value="rejected">Ditolak</option></select></label><label>Catatan pemeriksaan <textarea name="rights_notes" required></textarea></label><label>URL bukti izin/hak <input type="url" name="rights_evidence_url" required></label><button type="submit">Simpan pemeriksaan</button></form><?php endif; ?></section><hr><?php endforeach; ?>
-</main><?php require __DIR__ . '/_footer.php'; ?>
+</section><?php require __DIR__ . '/_footer.php'; ?>
