@@ -59,11 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $rows = $pdo->query('SELECT id, name, slug, description, is_active FROM categories ORDER BY name')->fetchAll();
-?><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kategori - ZVL</title></head><body><main>
+?><?php $pageTitle = 'Kategori'; $activeMenu = 'categories'; require __DIR__ . '/_header.php'; ?><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kategori - ZVL</title></head><body><main>
 <h1>Kelola Kategori</h1><p><a href="index.php">Dashboard</a> · <a href="channels.php">Kanal</a> · <a href="videos.php">Video</a></p>
 <?php if ($error): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
 <h2>Tambah kategori</h2><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="create">
 <label>Nama <input name="name" maxlength="120" required></label><label>Slug <input name="slug" maxlength="140" pattern="[a-z0-9]+(-[a-z0-9]+)*" required></label><label>Deskripsi <textarea name="description"></textarea></label><button type="submit">Simpan</button></form>
 <h2>Daftar kategori</h2><table><thead><tr><th>Nama</th><th>Slug</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
 <?php foreach ($rows as $row): ?><tr><td><?= esc($row['name']) ?></td><td><?= esc($row['slug']) ?></td><td><?= (int)$row['is_active'] === 1 ? 'Aktif' : 'Nonaktif' ?></td><td><form method="post"><input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>"><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><button type="submit"><?= (int)$row['is_active'] === 1 ? 'Nonaktifkan' : 'Aktifkan' ?></button></form></td></tr><?php endforeach; ?>
-</tbody></table></main></body></html>
+</tbody></table></main><?php require __DIR__ . '/_footer.php'; ?>
