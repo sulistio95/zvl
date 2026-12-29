@@ -73,3 +73,57 @@ button { padding: 8px 17px; background: var(--accent); color: #091323; font-weig
 .tv-intro{text-align:center;margin-left:auto;margin-right:auto}
 .live-player-heading{justify-content:center;text-align:center}
 .section-heading{justify-content:center;text-align:center;flex-wrap:wrap}
+
+
+/* Center the complete homepage content from the intro through the video list */
+.tv-container {
+    width: min(1440px, calc(100% - 40px));
+    margin-left: auto;
+    margin-right: auto;
+}
+.tv-container > section {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+.tv-intro {
+    max-width: 100%;
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+.live-section {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+.live-player-heading {
+    justify-content: center;
+    text-align: center;
+}
+.channel-section,
+.video-section {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+.channel-section > .section-heading,
+.video-section > .section-heading {
+    justify-content: center;
+    text-align: center;
+}
+.channel-strip {
+    justify-content: center;
+}
+.tv-video-grid {
+    justify-content: center;
+    justify-items: stretch;
+}
+@media (max-width: 650px) {
+    .tv-container {
+        width: calc(100% - 26px);
+    }
+    .channel-strip {
+        justify-content: flex-start;
+    }
+}
