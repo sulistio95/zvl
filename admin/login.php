@@ -62,28 +62,120 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Masuk Admin - ZVL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Boogaloo&display=swap" rel="stylesheet">
 <style>
-.password-field { display: grid; gap: 6px; }
-.password-input-wrap { display: flex; align-items: center; gap: 8px; }
-.password-input-wrap input { flex: 1; min-width: 0; }
-.password-toggle { cursor: pointer; }
+:root {
+    color-scheme: light;
+    font-family: 'Boogaloo', cursive;
+    background: #f1f4f8;
+    color: #182235;
+}
+* { box-sizing: border-box; }
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    font-family: 'Boogaloo', cursive;
+    font-size: 20px;
+    background: linear-gradient(135deg, #eef3fb 0%, #dce7f5 100%);
+}
+.login-card {
+    width: 100%;
+    max-width: 390px;
+    padding: 34px 30px 30px;
+    background: #fff;
+    border: 1px solid #e1e8f0;
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(29, 48, 76, .12);
+}
+h1 {
+    margin: 0 0 26px;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 400;
+    letter-spacing: .4px;
+}
+form { display: flex; flex-direction: column; gap: 17px; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+label { font-size: 23px; }
+input {
+    width: 100%;
+    min-width: 0;
+    height: 47px;
+    padding: 9px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #182235;
+    font: 18px Arial, sans-serif;
+    outline: none;
+}
+input:focus {
+    border-color: #3568a8;
+    box-shadow: 0 0 0 3px rgba(53, 104, 168, .14);
+}
+.password-wrap { display: flex; gap: 8px; }
+.password-wrap input { flex: 1; }
+.password-toggle {
+    min-width: 91px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #f5f7fa;
+    color: #26364b;
+    font: 19px 'Boogaloo', cursive;
+    cursor: pointer;
+}
+.password-toggle:hover { background: #e9eef5; }
+.submit-button {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 5px;
+    border: 0;
+    border-radius: 9px;
+    background: #245b9b;
+    color: #fff;
+    font: 24px 'Boogaloo', cursive;
+    cursor: pointer;
+}
+.submit-button:hover { background: #194879; }
+.error-message {
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff0f0;
+    color: #a32626;
+    text-align: center;
+    font-size: 19px;
+}
+@media (max-width: 420px) {
+    .login-card { padding: 28px 21px 24px; }
+}
 </style>
 </head>
 <body>
-<main>
-<h1>Masuk Administrator ZVL</h1>
-<?php if ($error !== ''): ?><p role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+<main class="login-card">
+<h1>Masuk Admin ZVL</h1>
+<?php if ($error !== ''): ?><p class="error-message" role="alert"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
 <form method="post" action="login.php">
 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
-<label>Email <input type="email" name="email" autocomplete="username" required maxlength="190"></label>
-<div class="password-field">
-<label for="admin-password">Kata sandi</label>
-<div class="password-input-wrap">
+<div class="field">
+<label for="admin-email">Email</label>
+<input id="admin-email" type="email" name="email" autocomplete="username" required maxlength="190">
+</div>
+<div class="field">
+<label for="admin-password">Sandi</label>
+<div class="password-wrap">
 <input id="admin-password" type="password" name="password" autocomplete="current-password" required>
-<button class="password-toggle" id="toggle-password" type="button" aria-controls="admin-password" aria-pressed="false" aria-label="Lihat kata sandi">Lihat</button>
+<button class="password-toggle" id="toggle-password" type="button" aria-controls="admin-password" aria-pressed="false" aria-label="Lihat sandi">Lihat sandi</button>
 </div>
 </div>
-<button type="submit">Masuk</button>
+<button class="submit-button" type="submit">Masuk</button>
 </form>
 </main>
 <script>
@@ -98,11 +190,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     toggleButton.addEventListener('click', () => {
         const showPassword = passwordInput.type === 'password';
         passwordInput.type = showPassword ? 'text' : 'password';
-        toggleButton.textContent = showPassword ? 'Sembunyikan' : 'Lihat';
+        toggleButton.textContent = showPassword ? 'Sembunyikan' : 'Lihat sandi';
         toggleButton.setAttribute('aria-pressed', String(showPassword));
         toggleButton.setAttribute(
             'aria-label',
-            showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+            showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'
         );
     });
 })();
