@@ -29,7 +29,8 @@ Do not upload `.git/`, `.github/`, `tests/`, `cli/`, or `database/`. The SQL fil
 2. Select the database created for ZVL.
 3. Import `database/schema.sql`.
 4. Import `database/migrations/0002_auth_security.sql` into the same database.
-5. Confirm both imports complete without errors.
+5. Import `database/migrations/0003_tv_channels.sql` into the same database. This adds the separate Live TV channel list; it does not alter existing YouTube channel or video records.
+6. Confirm all imports complete without errors.
 
 Do not import the schema repeatedly into a database that already contains the tables.
 
@@ -69,17 +70,19 @@ Do not put the plaintext password in the SQL statement. Keep the generated hash 
 
 1. Open the HTTPS site and confirm the public homepage loads.
 2. Open `/admin/login.php` and sign in with the administrator account.
-3. Add a test channel and a video whose owner permits embedding.
-4. Review the video's rights evidence, approve it, then explicitly publish it.
-5. Confirm the video appears in the public catalog and plays through the official YouTube embed.
-6. Confirm a draft or unapproved video is not visible publicly.
-7. Remove test records after testing.
+3. Open `/admin/homepage.php` and save the site name, headings, descriptions, and footer text.
+4. Open `/admin/tv-channels.php` and add an authorized HTTPS embed URL from a supported provider (YouTube, Twitch, Vimeo, or Rumble).
+5. Add a YouTube channel and a video whose owner permits embedding.
+6. Review the video's rights evidence, approve it, then explicitly publish it.
+7. Confirm the homepage player switches when a channel tile is selected and that approved videos appear below it.
+8. Confirm a draft or unapproved video is not visible publicly.
+9. Remove test records after testing.
 
 If a YouTube video has embedding disabled, the ZVL page cannot override that restriction.
 
 ## Important limitations
 
 - InfinityFree free hosting has no SSH, Git, cron, or remote MySQL access. Deploy through its file manager/FTP and use phpMyAdmin for database work.
-- The application currently has no automated web installer. Database setup and first-admin creation are manual.
+- The application currently has no automated web installer. Database setup and first-admin creation are manual. The Live TV channel manager stores embed-player URLs, not raw HLS/DASH stream manifests; use the official embed URL supplied by the streaming provider.
 - Do not upload test scripts or SQL files to the public web root.
 - Keep a separate backup of the database and application files.
