@@ -147,7 +147,7 @@ $users = $pdo->query(
     <title>Kelola Akun - ZVL</title>
 </head>
 <body>
-<main>
+<section class="legacy-admin-content">
     <h1>Kelola akun</h1>
     <p><a href="index.php">Dashboard</a> · <a href="audit-logs.php">Log aktivitas</a></p>
     <?php if ($error !== ''): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
@@ -207,5 +207,5 @@ $users = $pdo->query(
             </tbody>
         </table>
     </section>
-</main>
+</section>
 <?php require __DIR__ . '/_footer.php'; ?>
