@@ -216,6 +216,7 @@ body.tv-home .tv-video-grid {
 
 /* Admin-controlled homepage layout settings */
 body.tv-home .tv-container {
+    width: min(var(--tv-container-max-width, 1200px), calc(100% - 40px));
     max-width: var(--tv-container-max-width, 1200px);
 }
 body.tv-home .live-section {
