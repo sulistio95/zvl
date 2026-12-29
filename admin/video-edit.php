@@ -94,13 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $channels = $pdo->query('SELECT id, channel_name FROM channels ORDER BY channel_name')->fetchAll();
 ?><?php $pageTitle = 'Edit video'; $activeMenu = 'videos'; require __DIR__ . '/_header.php'; ?>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Edit Video - ZVL</title>
-</head>
-<body>
+
+
 <section class="legacy-admin-content">
     <h1>Edit video</h1>
     <p><a href="videos.php">Kembali ke daftar video</a></p>
