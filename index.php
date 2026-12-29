@@ -38,6 +38,15 @@ if ($pdo instanceof PDO) {
  } catch(Throwable $e) { $videos=[]; }
 }
 $activeChannel=$channels[0]??null;
+$playerWidthOptions = ['medium'=>'900px','large'=>'1100px','wide'=>'1300px','full'=>'1600px'];
+$playerWidth = $playerWidthOptions[$copy['tv_player_size'] ?? 'large'] ?? '1100px';
+$textAlignOptions = ['left'=>'left','center'=>'center','right'=>'right'];
+$textAlign = $textAlignOptions[$copy['home_text_alignment'] ?? 'center'] ?? 'center';
+$sectionAlign = $textAlignOptions[$copy['home_section_alignment'] ?? 'center'] ?? 'center';
+$listAlign = ['left'=>'flex-start','center'=>'center'];
+$listJustify = $listAlign[$copy['home_list_alignment'] ?? 'center'] ?? 'center';
+$sectionJustify = $sectionAlign === 'left' ? 'flex-start' : ($sectionAlign === 'right' ? 'flex-end' : 'center');
+$layoutStyle = '--tv-container-max-width:' . $playerWidth . ';--tv-player-max-width:' . $playerWidth . ';--home-text-align:' . $textAlign . ';--home-section-align:' . $sectionAlign . ';--home-section-justify:' . $sectionJustify . ';--home-list-justify:' . $listJustify . ';';
 ?><!doctype html>
 <html lang="id">
 <head>
@@ -46,7 +55,7 @@ $activeChannel=$channels[0]??null;
 <title><?=h($copy['site_name'])?> - <?=h($copy['home_heading'])?></title>
 <link rel="stylesheet" href="assets/site.css">
 </head>
-<body class="tv-home">
+<body class="tv-home" style="<?=h($layoutStyle)?>">
 <header class="site-header tv-header"><a class="brand" href="index.php"><?=h($copy['site_name'])?></a><span class="header-live"><i></i> <?=h($copy['home_live_badge'])?></span></header>
 <main class="tv-container">
 <section class="tv-intro"><p class="eyebrow"><?=h($copy['home_eyebrow'])?></p><h1><?=h($copy['home_heading'])?></h1><p><?=h($copy['home_description'])?></p></section>
