@@ -139,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $users = $pdo->query(
     'SELECT id, name, email, role, is_active, created_at FROM users ORDER BY role, name'
 )->fetchAll();
-?><!doctype html>
+?><?php $user = $admin; $pageTitle = 'Kelola akun'; $activeMenu = 'users'; require __DIR__ . '/_header.php'; ?>
 <html lang="id">
 <head>
     <meta charset="utf-8">
@@ -208,5 +208,4 @@ $users = $pdo->query(
         </table>
     </section>
 </main>
-</body>
-</html>
+<?php require __DIR__ . '/_footer.php'; ?>
