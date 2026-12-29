@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__) . '/app/helpers.php';
 $pageTitle = $pageTitle ?? 'Panel Admin';
 $activeMenu = $activeMenu ?? 'dashboard';
 ?><!doctype html>
