@@ -101,7 +101,7 @@ $channels = $pdo->query('SELECT id, channel_name FROM channels ORDER BY channel_
     <title>Edit Video - ZVL</title>
 </head>
 <body>
-<main>
+<section class="legacy-admin-content">
     <h1>Edit video</h1>
     <p><a href="videos.php">Kembali ke daftar video</a></p>
     <?php if ($error !== ''): ?><p role="alert"><?= esc($error) ?></p><?php endif; ?>
@@ -133,5 +133,5 @@ $channels = $pdo->query('SELECT id, channel_name FROM channels ORDER BY channel_
         <p>Perubahan judul, slug, deskripsi, atau kanal tidak mengubah persetujuan hak. Mengganti ID video YouTube akan mengembalikan status hak ke belum diperiksa dan publikasi ke draft.</p>
         <button type="submit">Simpan perubahan</button>
     </form>
-</main>
+</section>
 <?php require __DIR__ . '/_footer.php'; ?>
