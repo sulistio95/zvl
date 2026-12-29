@@ -212,3 +212,27 @@ body.tv-home .tv-video-grid {
         justify-content: flex-start;
     }
 }
+
+
+/* Admin-controlled homepage layout settings */
+body.tv-home .tv-container {
+    max-width: var(--tv-container-max-width, 1200px);
+}
+body.tv-home .live-section {
+    max-width: var(--tv-player-max-width, 1100px);
+}
+body.tv-home .live-player {
+    max-width: 100%;
+}
+body.tv-home .tv-intro {
+    text-align: var(--home-text-align, center);
+}
+body.tv-home .live-player-heading,
+body.tv-home .section-heading {
+    justify-content: var(--home-section-justify, center);
+    text-align: var(--home-section-align, center);
+}
+body.tv-home .channel-strip,
+body.tv-home .tv-video-grid {
+    justify-content: var(--home-list-justify, center);
+}
